@@ -345,3 +345,13 @@ textarea.pk-in.pk-src:focus{box-shadow:inset 0 0 0 2px var(--blue);}
 #pkPeopleSheet .pk-sheet, #pkRemoveSheet .pk-sheet{border-radius:18px; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.25);}
 /* 名字標籤和「新增一位」固定同一個高度（中文、英文都一樣高） */
 .pk-people .pk-ptag, .pk-people .pk-pchip{height:30px; box-sizing:border-box; padding-top:0; padding-bottom:0; line-height:30px; display:inline-flex; align-items:center;}
+
+/* 確認視窗（重複客人、刪除全部）放畫面中間 */
+.pk-askwrap{align-items:center; padding:16px;}
+.pk-ask{max-width:420px; border-radius:18px; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,.25);}
+.pk-ask h3{margin:0; font-size:17px;}
+#tab-pick .pk-b.red-solid{background:#B3261E; color:#fff;}
+/* 已完成：刪除全部 */
+.pk-delall{border:0; width:100%; border-radius:10px; padding:9px 10px; font:700 13px var(--sysfont); background:#fff; color:#B3261E; box-shadow:inset 0 0 0 1.5px #E7C3BF; cursor:pointer;}
+.pk-delall:hover{background:#FBEDEA;}
+@media (max-width:760px){ .pk-delall{width:auto; white-space:nowrap;} }

@@ -109,6 +109,9 @@ panel.innerHTML = `
   <div id="pkRmBody"></div>
   <div class="pk-row" id="pkRmBtns" style="justify-content:flex-end"></div>
 </div></div>
+<div class="pk-scrim pk-askwrap" id="pkAsk" style="display:none"><div class="pk-sheet pk-ask" role="dialog">
+  <h3 id="pkAskTitle"></h3><div id="pkAskBody"></div><div class="pk-row" id="pkAskBtns" style="justify-content:flex-end;flex-wrap:wrap"></div>
+</div></div>
 <div class="pk-toast" id="pkToast" style="display:none"></div>`;
 
 let toastT;
@@ -270,7 +273,7 @@ function renderSide(){
       return `<button type="button" class="pk-ord${n ? ' pending' : ''}${s.id === S.curId && !S.closed ? ' cur' : ''}" data-pkopen="${s.id}"><span class="t"><span class="nm">${esc(s.customer || '（未填客戶）')}</span><span class="tr"><span class="pk-pill">${esc(s.location)}</span>${tag}${s.status === 'done' ? '<span class="pk-pill done">已完成</span>' : ''}</span></span><span class="m"><span>${ppl.length ? esc(ppl.join('、')) + ' · ' : ''}${s.items.length} 項 · 已留 ${k}/${s.items.length}</span>${s.items.length ? '<span class="d">' + keepDays(s) + '天</span>' : ''}</span></button>`; };
   // 進行中：照位置分區，每區標題旁有「全部複製」（同一區每張單一起複製，中間分隔線）
   const body = !list.length ? `<div class="pk-empty">${S.tab === 'done' ? '還沒有完成的單' : '沒有進行中的單'}</div>`
-    : S.tab === 'done' ? list.map(card).join('')
+    : S.tab === 'done' ? (canDelete() ? `<button type="button" class="pk-delall" data-pkdelall="1">刪除全部已完成（${list.length} 張）</button>` : '') + list.map(card).join('')
     : list.map(card).join('');   // 跟原本一樣一整列：未撿完的排最上面（另一種顏色）
   $('pkSide').innerHTML = `
     <button class="pk-new" type="button" data-pk="new">＋ 新撿貨單</button>
@@ -435,6 +438,7 @@ $('pkSide').addEventListener('click', async e => {
     if(await copyText(t)) toast(`已複製「${l}」${g.length} 張單`);
     else { $('pkOutText').textContent = t; $('pkCopyNote').textContent = '沒辦法自動複製，請按「全部複製」'; outSheet.style.display = 'flex'; }
     return; }
+  if(e.target.closest('[data-pkdelall]')){ deleteAllDone(); return; }
   const t = e.target.closest('[data-pk],[data-pktab],[data-pkopen]'); if(!t) return;
   if(t.dataset.pktab){ S.tab = t.dataset.pktab; S.confirmDel = null; renderSide(); return; }
   if(t.dataset.pkopen){ const old = cur(); if(old && !hasContent(old) && !S.saved.has(old.id)) S.slips.delete(old.id);
@@ -449,6 +453,64 @@ $('pkSide').addEventListener('click', async e => {
     S.slips.delete(id); S.saved.delete(id); pickDefault(); renderAll(); toast('已刪除');
   }
 });
+// 網頁上的確認視窗（不用瀏覽器內建的 confirm，有些瀏覽器不會跳出來）
+function askBox(title, html, buttons){
+  return new Promise(res => {
+    const box = $('pkAsk');
+    $('pkAskTitle').textContent = title; $('pkAskBody').innerHTML = html;
+    $('pkAskBtns').innerHTML = buttons.map((b, i) => `<button type="button" class="pk-b ${b.cls || ''}" data-ask="${i}">${esc(b.label)}</button>`).join('');
+    const done = v => { box.style.display = 'none'; box.onclick = null; document.removeEventListener('keydown', key, true); res(v); };
+    const key = e => { if(e.key === 'Escape'){ e.preventDefault(); done(null); } };
+    box.onclick = e => { if(e.target === box) return done(null); const b = e.target.closest('[data-ask]'); if(b) done(buttons[+b.dataset.ask].value); };
+    document.addEventListener('keydown', key, true);
+    box.style.display = 'flex';
+    const pri = box.querySelector('.pk-b.pri'); if(pri) pri.focus();
+  });
+}
+// 同一個客人重複開單：跳出提醒，可以打開原本那張
+const nameKey = t => String(t || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+async function dupCheck(){
+  const s = cur(), k = nameKey(s.customer); if(!k) return;
+  S.dupSeen = S.dupSeen || {};
+  const tag = s.id + '|' + k; if(S.dupSeen[tag]) return;
+  const other = Array.from(S.slips.values()).filter(x => x.id !== s.id && x.status !== 'done' && hasContent(x)
+      && ((s.custId && x.custId === s.custId) || nameKey(x.customer) === k))
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0];
+  if(!other) return;
+  S.dupSeen[tag] = true;
+  const v = await askBox('這位客人已經有撿貨單了',
+    `<p style="margin:0 0 6px">「<b>${esc(other.customer)}</b>」已經有一張進行中的撿貨單：</p>
+     <p class="pk-hint" style="margin:0">${esc(other.location)} · ${other.items.length} 項${other.items.length ? ' · 留了 ' + keepDays(other) + ' 天' : ''}${peopleOf(other).length ? ' · ' + esc(peopleOf(other).join('、')) : ''}</p>
+     <p class="pk-hint" style="margin:8px 0 0">要打開原本那張繼續加，還是另外再開一張？</p>`,
+    [{ label: '另外再開一張', value: 'keep' }, { label: '打開原本那張', value: 'open', cls: 'pri' }]);
+  if(v !== 'open') return;
+  // 這張新開的還沒有商品：直接丟掉，換到原本那張
+  clearTimeout(saveT);
+  if(!s.items.length){
+    if(S.saved.has(s.id) && canDelete()){ try{ await FB.deletePickslip(s.id); }catch(e){} S.saved.delete(s.id); }
+    else if(S.saved.has(s.id)){ s.customer = ''; s.custId = null; s.updatedAt = Date.now(); saveNow(s); }
+    if(!S.saved.has(s.id)) S.slips.delete(s.id);
+  } else saveNow(s);
+  S.curId = other.id; S.closed = false; S.idle = false; S.noteOpen = false; S.tab = 'draft'; S.confirmDel = null;
+  custDrop.classList.remove('open'); renderAll();
+}
+// 已完成：一鍵刪除全部（老闆帳號才有）
+async function deleteAllDone(){
+  const ids = Array.from(S.slips.values()).filter(x => x.status === 'done').map(x => x.id);
+  if(!ids.length) return;
+  const v = await askBox('刪除全部已完成的撿貨單？', `<p style="margin:0">會刪除 <b>${ids.length}</b> 張已完成的撿貨單，刪除後沒辦法復原。進行中的單不會動。</p>`,
+    [{ label: '取消', value: null }, { label: `刪除 ${ids.length} 張`, value: 'del', cls: 'red-solid' }]);
+  if(v !== 'del') return;
+  let ok = 0, fail = 0;
+  toast('刪除中…');
+  for(const id of ids){
+    try{ if(S.saved.has(id)) await FB.deletePickslip(id); S.slips.delete(id); S.saved.delete(id); ok++; }
+    catch(e){ fail++; if(e && e.code === 'permission-denied'){ fail += ids.length - ok - fail; break; } }
+  }
+  if(!S.slips.has(S.curId)) pickDefault();
+  renderAll();
+  toast(fail ? `已刪除 ${ok} 張，${fail} 張沒刪成功` : `已刪除 ${ok} 張已完成的單`);
+}
 // 客人：跟打單一樣，可以搜尋姓名、暱稱、電話、會員號碼，點選後帶入客戶資料（等級）
 const custDrop = $('pkCustDrop');
 let custHi = -1;
@@ -470,8 +532,10 @@ function pickCust(opt){
   if(opt.dataset.cid){ const c = list.find(x => x.id === opt.dataset.cid); if(!c) return; s.customer = c.name || ''; s.custId = c.id; }
   else { s.customer = opt.dataset.pname; s.custId = null; }
   $('pkCust').value = s.customer; custDrop.classList.remove('open'); renderGrade(); touch();
+  dupCheck();
 }
 $('pkCust').addEventListener('input', e => { cur().customer = e.target.value; cur().custId = null; renderGrade(); renderPeople(); touch(); renderCustDrop(); });
+$('pkCust').addEventListener('change', () => dupCheck());   // 打完名字離開欄位時檢查有沒有重複
 $('pkCust').addEventListener('focus', e => { e.target.select(); renderCustDrop(); });   // 點進去就全選，直接打字就能換客人
 $('pkCustX').addEventListener('click', () => { const s = cur(); s.customer = ''; s.custId = null; $('pkCust').value = ''; renderGrade(); touch(); renderSide(); $('pkCust').focus(); });
 $('pkCust').addEventListener('keydown', e => {
