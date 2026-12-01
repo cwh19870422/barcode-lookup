@@ -1269,6 +1269,17 @@ async function init(){
   }catch(e){ history = []; }
 }
 
+// 每次點「打單」：畫面固定停在起始位置（電腦／iPad）——標頭捲到上面、頁籤貼頂，
+// 客戶列緊貼在頁籤下方，往下依序是快速輸入、出貨清單、操作台、搜尋列，一進來就都在畫面內
+const orderStartMq = window.matchMedia('(min-width:760px)');
+function scrollOrderStart(){
+  if(!orderStartMq.matches) return;
+  const tab = document.getElementById('tab-order'), wrap = document.getElementById('tabsStickyWrap'), anchor = document.getElementById('orderStickyControls');
+  if(!tab || !wrap || !anchor || !tab.classList.contains('active') || !anchor.offsetHeight) return;
+  const stuckBottom = (parseFloat(getComputedStyle(wrap).top) || 0) + wrap.offsetHeight;   // 頁籤貼頂時的底緣
+  const top = Math.max(0, Math.round(window.scrollY + anchor.getBoundingClientRect().top - stuckBottom));
+  window.scrollTo({ top, behavior: 'instant' });
+}
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
     document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -1283,6 +1294,7 @@ document.querySelectorAll('.tab-btn').forEach(btn=>{
       topLink.href = './update.html';
       topLink.innerHTML = '<span class="ico">⚙</span><span class="lbl">更新資料</span>';
     }
+    if(btn.dataset.tab === 'order'){ scrollOrderStart(); requestAnimationFrame(scrollOrderStart); }
   });
 });
 
