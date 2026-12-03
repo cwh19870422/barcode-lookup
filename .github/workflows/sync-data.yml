@@ -1,11 +1,11 @@
 name: sync-data
 
 # 每天台北時間 11:00–20:00 每整點（由 Claude 排程啟動），從 Dropbox 分享連結下載 15 個商品 xls，
-# 轉成資料、加密後，只在資料有變動時 commit data.boss.enc / data.staff.enc / data.meta.json。
+# 轉成資料、加密後，只在資料有變動時 commit data.boss.enc / data.store.enc / data.staff.enc / data.meta.json。
 # 啟動方式：
 #   1. Claude 排程每小時推一個空 commit 到 sync-trigger 分支（主要的準時啟動來源）
 #   2. 到 Actions 頁面手動按 Run workflow
-# 需要的 Secrets：DROPBOX_LINKS、JOEDA_BOSS_KEY、JOEDA_STAFF_KEY
+# 需要的 Secrets：DROPBOX_LINKS、JOEDA_BOSS_KEY、JOEDA_STAFF_KEY、JOEDA_STORE_KEY（店內版＝含本錢；沒設定時維持舊做法，只有老闆版與員工版）
 on:
   push:
     branches: [sync-trigger]
@@ -39,6 +39,7 @@ jobs:
           DROPBOX_LINKS: ${{ secrets.DROPBOX_LINKS }}
           JOEDA_BOSS_KEY: ${{ secrets.JOEDA_BOSS_KEY }}
           JOEDA_STAFF_KEY: ${{ secrets.JOEDA_STAFF_KEY }}
+          JOEDA_STORE_KEY: ${{ secrets.JOEDA_STORE_KEY }}
         run: |
           set -euo pipefail
           node scripts/sync-from-dropbox.js data.json.new
@@ -48,15 +49,18 @@ jobs:
         run: |
           set -euo pipefail
           rm -f data.json.new
-          if [ -z "$(git status --porcelain -- data.boss.enc data.staff.enc data.meta.json)" ]; then
+          if [ -z "$(git status --porcelain -- data.boss.enc data.staff.enc data.store.enc data.meta.json)" ]; then
             echo "資料沒有變動，不 commit。"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.boss.enc data.staff.enc data.meta.json
-          # 確認只有這三個加密檔被加入
-          test "$(git diff --cached --name-only | sort | tr '\n' ' ')" = "data.boss.enc data.meta.json data.staff.enc " 
+          for f in data.boss.enc data.staff.enc data.store.enc data.meta.json; do
+            if [ -e "$f" ]; then git add "$f"; fi
+          done
+          # 確認被加入的只有這幾個資料檔（沒設定店內鑰匙時不會有 data.store.enc）
+          bad="$(git diff --cached --name-only | grep -v -x -E 'data\.(boss|staff|store)\.enc|data\.meta\.json' || true)"
+          test -z "$bad"
           git commit -m "auto-update: sync encrypted product data from Dropbox ($(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M'))"
           git pull --rebase origin main
           git push origin main

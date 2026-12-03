@@ -95,11 +95,25 @@ const FB = {
     const q = query(collection(db, 'transactions'), where('month', '>=', sinceMonth));
     return onSnapshot(q, snap => cb(snap.docs.map(d => d.data())), e => onErr && onErr(e));
   },
-  // 商品資料解密鑰匙：老闆讀 config/dataKeyBoss，員工讀 config/dataKeyStaff（權限由 Firestore 規則把關）
+  // 商品資料解密鑰匙：老闆讀 config/dataKeyBoss，員工讀 config/dataKeyStaff（員工版，不含本錢）；
+  // config/dataKeyStore 是「店內版（含本錢）」的鑰匙，只有老闆讀得到（權限由 Firestore 規則把關）
   async getDataKey(role) {
-    const snap = await getDoc(doc(db, 'config', role === 'boss' ? 'dataKeyBoss' : 'dataKeyStaff'));
+    const name = role === 'boss' ? 'dataKeyBoss' : role === 'store' ? 'dataKeyStore' : 'dataKeyStaff';
+    const snap = await getDoc(doc(db, 'config', name));
     return snap.exists() ? (snap.data().k || null) : null;
   },
+  // ---- 店內裝置：每台登記過的裝置有一份文件，文件名稱＝這台的「裝置碼」（又長又隨機，等於密碼）----
+  // 員工拿裝置碼來讀（只能一份一份讀、不能列出清單），讀得到才拿得到店內版鑰匙；老闆可以列出、新增、取消
+  async getDeviceKey(token) {
+    const snap = await getDoc(doc(db, 'storeDevices', token));
+    return snap.exists() ? (snap.data().k || null) : null;
+  },
+  async listStoreDevices() {
+    const snap = await getDocs(collection(db, 'storeDevices'));
+    return snap.docs.map(d => ({ id: d.id, name: d.data().name || '', createdAt: d.data().createdAt || '' }));
+  },
+  addStoreDevice(token, data) { return setDoc(doc(db, 'storeDevices', token), clean(data)); },
+  deleteStoreDevice(token) { return deleteDoc(doc(db, 'storeDevices', token)); },
   async getAllTxns() {
     const snap = await getDocs(collection(db, 'transactions'));
     return snap.docs.map(d => d.data());
