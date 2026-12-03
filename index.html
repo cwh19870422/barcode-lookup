@@ -980,6 +980,7 @@ body.cust-view .prices{grid-template-columns:minmax(0,1fr) !important; max-width
     <span class="pv-pct" id="pvPct">100%</span>
     <button type="button" id="pvIn">＋ 放大</button>
     <button type="button" id="pvFit">符合寬度</button>
+    <button type="button" id="pvCopy" title="複製這張單所有商品的名稱和數量">複製</button>
     <span class="pv-sp"></span>
     <button type="button" class="pv-go" id="pvPrint">列印</button>
     <button type="button" id="pvClose">關閉</button>
@@ -2655,6 +2656,7 @@ function openPreviewFor(kind, order){
   sheet.className = 'pv-sheet' + (kind === 'receipt' ? ' pv-rc' : '');
   sheet.innerHTML = kind === 'receipt' ? renderReceiptHtml(order) : renderOrderHtml(order);
   document.getElementById('pvTitle').textContent = kind === 'receipt' ? '小張收據預覽（80mm）' : 'A4 帳單預覽';
+  const cpBtn = document.getElementById('pvCopy'); cpBtn.style.display = kind === 'receipt' ? 'none' : ''; cpBtn.textContent = '複製';   // 複製只給 A4 帳單預覽用
   document.getElementById('previewOverlay').classList.toggle('rc-mode', kind === 'receipt');
   document.getElementById('previewOverlay').classList.add('on');
   if(kind === 'receipt') rcFitMin(sheet);     // 預覽和實際列印一樣長
@@ -2682,6 +2684,25 @@ document.getElementById('pvIn').addEventListener('click', ()=>pvApply(pvZoom + 0
 document.getElementById('pvOut').addEventListener('click', ()=>pvApply(pvZoom - 0.1));
 document.getElementById('pvFit').addEventListener('click', pvFitWidth);
 document.getElementById('pvPrint').addEventListener('click', pvPrintNow);
+// 複製：這張單所有商品的「名稱 *數量」，一行一筆（運費／稅金／前帳／退費不是商品，不複製）
+function pvCopyText(order){
+  return ((order && order.lines) || [])
+    .filter(l => l.type !== 'fee' && String(l.name || '').trim() !== '')
+    .map(l => String(l.name).trim() + ' *' + l.qty)
+    .join('\n');
+}
+let pvCopyTimer = null;
+document.getElementById('pvCopy').addEventListener('click', ()=>{
+  if(!pvCur) return;
+  const txt = pvCopyText(pvCur.order);
+  if(!txt) return;
+  const btn = document.getElementById('pvCopy');
+  copyText(txt, ()=>{
+    btn.textContent = '已複製 ✓';
+    clearTimeout(pvCopyTimer);
+    pvCopyTimer = setTimeout(()=>{ btn.textContent = '複製'; }, 1500);
+  });
+});
 document.addEventListener('keydown', e=>{ if(e.key==='Escape' && document.getElementById('previewOverlay').classList.contains('on')) closePreview(); });
 window.addEventListener('resize', ()=>{ if(document.getElementById('previewOverlay').classList.contains('on')) pvFitWidth(); });
 
