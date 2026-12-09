@@ -84,15 +84,9 @@
   .price-cell{min-width:0; position:relative;} .price-cell .lbl{position:absolute; left:0; top:0; bottom:0; width:30px; padding-left:0 !important; padding-right:0 !important; background:var(--paper-alt); color:var(--text); font-family:var(--sysfont); font-weight:600; font-size:13px; display:flex; align-items:center; justify-content:center; padding:0 9px; flex-shrink:0;}
   .price-cell .val{background:var(--paper-alt); font-family:var(--sysfont); font-size:19px; font-weight:800; color:var(--text); letter-spacing:-0.01em; flex:1; display:flex; align-items:center; justify-content:center; padding:9px 4px; text-align:center;}
   .price-cell.cost .val{color:var(--red);}
-  /* 員工模式：藏起搜尋分頁、本錢、管理連結（在「已登記的店內裝置」上登入的員工，本錢照樣看得到：body.in-store） */
-  body.staff #exportBackupBtn, body.staff #importBackupBtn, body.staff .txn-del, body.staff #topLink, body.staff #storeDevBtn{display:none !important;}
-  body.staff:not(.in-store) .price-cell.cost{display:none !important;}
-  body.staff:not(.in-store) .prices{grid-template-columns:repeat(4,minmax(0,1fr));}
-  .sd-note{font-size:13px; line-height:1.5; margin-bottom:8px;} .sd-err{font-size:13px; color:var(--red); margin:6px 0;}
-  .sd-list{margin:6px 0 10px;} .sd-row{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-top:1px solid var(--line);}
-  .sd-sub{font-size:12px; opacity:.7; margin-top:2px;} .sd-me{display:inline-block; font-size:11px; font-weight:700; background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:0 6px; margin-left:4px;}
-  .sd-del{border:1px solid var(--line); background:var(--card); color:var(--red); border-radius:9px; padding:6px 10px; font:600 12px var(--sysfont); cursor:pointer; flex:none;}
-  .hp-cost{display:block; font-size:11px; color:var(--red); font-weight:600; line-height:1.3;}
+  /* 員工模式：藏起搜尋分頁、本錢、管理連結 */
+  body.staff #exportBackupBtn, body.staff #importBackupBtn, body.staff .price-cell.cost, body.staff .txn-del, body.staff #topLink{display:none !important;}
+  body.staff .prices{grid-template-columns:repeat(4,minmax(0,1fr));}
   .price-cell.sell .val{color:var(--text);}
   .empty{text-align:center; padding:70px 20px; color:var(--text);}
   .empty .big{font-family:var(--monofont); font-size:12.5px; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px; color:var(--text);}
@@ -125,7 +119,7 @@
   }
   .sticky-controls{position:relative !important; z-index:40 !important; background:var(--paper); padding-top:8px; padding-bottom:18px;}   /* 搜尋客戶列：不凍結 */
   .price-cell .val{padding-left:30px !important; padding-right:30px !important;}
-  @media (max-width:520px){.price-cell .lbl{position:static; width:auto;} .price-cell .val{padding-left:2px !important; padding-right:2px !important;} .prices{grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px;} body.staff:not(.in-store) .prices{grid-template-columns:repeat(4,minmax(0,1fr));} .price-cell{flex-direction:column;} .price-cell .lbl{padding:3px 0; font-size:12px; width:auto;} .price-cell .val{padding:8px 2px; font-size:15px !important;} header{padding:20px 16px 12px;} main{padding:12px 16px 60px;} .tabs{padding-left:16px; padding-right:16px;} .price-cell .val{font-size:17px;}}
+  @media (max-width:520px){.price-cell .lbl{position:static; width:auto;} .price-cell .val{padding-left:2px !important; padding-right:2px !important;} .prices{grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px;} body.staff .prices{grid-template-columns:repeat(4,minmax(0,1fr));} .price-cell{flex-direction:column;} .price-cell .lbl{padding:3px 0; font-size:12px; width:auto;} .price-cell .val{padding:8px 2px; font-size:15px !important;} header{padding:20px 16px 12px;} main{padding:12px 16px 60px;} .tabs{padding-left:16px; padding-right:16px;} .price-cell .val{font-size:17px;}}
   ::selection{background:rgba(68,65,62,0.25);}
   /* 從搜尋加入商品：出貨清單那一列閃綠色＋提示 */
   @keyframes justAdded{0%{background:rgba(93,106,88,0.45);} 100%{background:transparent;}}
@@ -946,7 +940,6 @@ body.cust-view .prices{grid-template-columns:minmax(0,1fr) !important; max-width
         <span id="cloudBadge" class="cloud-badge">連線中…</span>
         <button type="button" class="txn-small-btn" id="exportBackupBtn">匯出備份</button>
         <button type="button" class="txn-small-btn" id="importBackupBtn" style="margin-left:0;">匯入備份</button>
-        <button type="button" class="txn-small-btn" id="storeDevBtn" style="margin-left:0;" title="登記／取消店內裝置：員工只有在登記過的裝置上登入才看得到本錢">店內裝置</button>
         <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;">
       </div>
       <div class="txn-hint">每筆交易按「列印A4帳單」或「儲存交易」時，會自動存進雲端資料庫（Firestore），多台電腦即時同步，不需要設定金鑰。畫面預設顯示今天的交易（上方可改日期或點快速區間）；資料預設載入最近 12 個月，更早的紀錄按「⟳ 重新讀取」載入。</div>
@@ -1083,23 +1076,6 @@ function catLabel(c){
 
 // ── 商品資料：公開網站上只放加密檔，登入後依身分取鑰匙解密 ──
 let productsRole = null, productsLoading = null;
-// 商品資料來源：老闆＝老闆版；員工＝在「已登記的店內裝置」上拿含本錢的店內版，其他地方拿不含本錢的員工版
-const STORE_TOKEN_KEY = 'joeda_store_token';   // 這台裝置的「店內裝置碼」（老闆在這台按「登記為店內裝置」才會有）
-let productsSrc = null;                        // 目前載入的來源 {file, tier:'boss'|'store'|'staff', key:()=>Promise<string|null>}
-function getStoreToken(){ try{ return localStorage.getItem(STORE_TOKEN_KEY) || ''; }catch(e){ return ''; } }
-function canSeeCost(){ return currentRole === 'boss' || (currentRole === 'staff' && !!productsSrc && productsSrc.tier === 'store'); }
-function syncCostClass(){ document.body.classList.toggle('in-store', currentRole === 'staff' && canSeeCost()); }
-function productSources(role){
-  if(role === 'boss') return [{file:'data.boss.enc', tier:'boss', key:()=>window.FB.getDataKey('boss')}];
-  const list = [], token = getStoreToken();
-  if(token) list.push({file:'data.store.enc', tier:'store', key: async ()=>{
-    const k = await window.FB.getDeviceKey(token);
-    if(!k){ try{ localStorage.removeItem(STORE_TOKEN_KEY); }catch(e){} }   // 雲端已經沒有這台的登記（被取消了）
-    return k;
-  }});
-  list.push({file:'data.staff.enc', tier:'staff', key:()=>window.FB.getDataKey('staff')});
-  return list;
-}
 function b64ToBytes(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; }
 async function decryptPackage(pkg, keyB64){
   const key = await crypto.subtle.importKey('raw', b64ToBytes(keyB64), 'AES-GCM', false, ['decrypt']);
@@ -1118,8 +1094,7 @@ function applyProducts(data, tag){
   if(input && input.value.trim()) input.dispatchEvent(new Event('input'));
 }
 function clearProducts(){
-  cats = []; rows = []; productsRole = null; productsSrc = null; dataStamp = ''; dataUpdatedAt = ''; loadedIv = '';
-  document.body.classList.remove('in-store');
+  cats = []; rows = []; productsRole = null; dataStamp = ''; dataUpdatedAt = ''; loadedIv = '';
   document.getElementById('headerStats').textContent = '';
   document.getElementById('statusText').textContent = '請先登入';
   try{ resultsEl.innerHTML = ''; }catch(e){}
@@ -1130,24 +1105,23 @@ async function loadProducts(role){
   productsLoading = (async ()=>{
     document.getElementById('statusText').textContent = '載入商品資料中…';
     let encErr = null;
-    const metaP = fetchMeta();
-    for(const src of productSources(role)){   // 依序試：店內版（登記過的裝置）→ 員工版；任何一步失敗就換下一個
-      try{
-        const [res, keyB64] = await Promise.all([fetch('./' + src.file + '?_=' + Date.now(), {cache:'no-store'}), src.key()]);
-        if(!res.ok) throw new Error(src.file + ' HTTP ' + res.status);
-        if(!keyB64) throw new Error('雲端找不到解密鑰匙');
-        const pkg = await res.json();
-        const data = await decryptPackage(pkg, keyB64);
-        const meta0 = await metaP;
-        diag.enc = {t:Date.now(), status:res.status, h:pickHdr(res), iv:(pkg.iv || '').slice(0,8)}; diag.loadedAt = Date.now();
-        dataStamp = meta0 ? meta0.sha256 : ''; dataUpdatedAt = meta0 ? meta0.updatedAt : ''; loadedIv = pkg.iv || '';
-        scheduleFastChecks();
-        productsSrc = src; syncCostClass();
-        applyProducts(data, ' · 🔒');
-        productsRole = role;
-        return;
-      }catch(e){ encErr = e; }
-    }
+    try{
+      const file = role === 'boss' ? 'data.boss.enc' : 'data.staff.enc';
+      const [res, keyB64, meta0] = await Promise.all([
+        fetch('./' + file + '?_=' + Date.now(), {cache:'no-store'}),
+        window.FB.getDataKey(role),
+        fetchMeta()
+      ]);
+      if(!res.ok) throw new Error(file + ' HTTP ' + res.status);
+      if(!keyB64) throw new Error('雲端找不到解密鑰匙');
+      const pkg = await res.json();
+      diag.enc = {t:Date.now(), status:res.status, h:pickHdr(res), iv:(pkg.iv || '').slice(0,8)}; diag.loadedAt = Date.now();
+      dataStamp = meta0 ? meta0.sha256 : ''; dataUpdatedAt = meta0 ? meta0.updatedAt : ''; loadedIv = pkg.iv || '';
+      scheduleFastChecks();
+      applyProducts(await decryptPackage(pkg, keyB64), ' · 🔒');
+      productsRole = role;
+      return;
+    }catch(e){ encErr = e; }
     // 過渡期備援：加密版還沒準備好時，讀舊的明碼 data.json
     try{
       const res = await fetch('./data.json?_=' + Date.now());
@@ -1185,11 +1159,9 @@ function showToast(msg){
   clearTimeout(showToast._t); showToast._t = setTimeout(()=> t.classList.remove('on'), 4500);
 }
 async function refreshProductsQuiet(meta){
-  const role = productsRole, src = productsSrc; if(!role || !src || !window.FB) return false;
-  const [res, keyB64] = await Promise.all([fetch(nocacheUrl('./' + src.file), {cache:'no-store'}), src.key()]);
-  if(src.tier === 'store' && !keyB64 && productsRole === role){   // 這台店內裝置被老闆取消登記了：改載員工版（不含本錢）
-    productsRole = null; await loadProducts(role); return true;
-  }
+  const role = productsRole; if(!role || !window.FB) return false;
+  const file = role === 'boss' ? 'data.boss.enc' : 'data.staff.enc';
+  const [res, keyB64] = await Promise.all([fetch(nocacheUrl('./' + file), {cache:'no-store'}), window.FB.getDataKey(role)]);
   if(!res.ok || !keyB64) return false;
   const pkg = await res.json();
   diag.enc = {t:Date.now(), status:res.status, h:pickHdr(res), iv:(pkg.iv || '').slice(0,8)};
@@ -1559,7 +1531,7 @@ function toggleHistoryPanel(btn){
     if(!entries.length){
       panel.innerHTML = `<div class="hist-empty">${escapeHtml(selectedCustomer.name)} 沒有這項商品的歷史交易紀錄</div>`;
     }else{
-      const showCost = canSeeCost();
+      const showCost = isBoss();
       let html = `<table><thead><tr><th>日期</th><th>數量</th><th>金額</th>${showCost ? '<th>當時本錢</th>' : ''}</tr></thead><tbody>`;
       entries.forEach(h=>{
         const d = new Date(h.date);
@@ -2253,7 +2225,7 @@ function histPanelHtml(it){
     body = `<div class="hist-empty">${histOnlyCust && nowCust ? escapeHtml(nowCust) + ' 還沒有買過這項商品' : '還沒有這項商品的購買紀錄（要按「結帳」才會記錄）'}</div>`;
   }else{
     body = `<table class="hp-table"><colgroup><col style="width:25%"><col style="width:31%"><col style="width:20%"><col style="width:24%"></colgroup><thead><tr><th>客人</th><th>購買時間</th><th class="ctr">數量</th><th class="ctr">單價</th></tr></thead><tbody>` +
-      list.map(h => `<tr class="${nowCust && h.customer === nowCust ? 'hp-me' : ''}"><td class="hp-cust" title="${escapeHtml(h.customer || '')}">${escapeHtml(h.customer || '（未指定客戶）')}</td><td><span class="d-full">${fmtWhen(h.date)}</span><span class="d-short">${pad2(new Date(h.date).getMonth()+1)}/${pad2(new Date(h.date).getDate())}</span></td><td class="ctr">${fmt(h.qty)}</td><td class="ctr">${fmt(h.unitPrice)}${canSeeCost() && h.cost !== null && h.cost !== undefined && h.cost !== '' && Number(h.cost) > 0 ? `<span class="hp-cost" title="當時本錢">本 ${fmtCost(h.cost)}</span>` : ''}</td></tr>`).join('') +
+      list.map(h => `<tr class="${nowCust && h.customer === nowCust ? 'hp-me' : ''}"><td class="hp-cust" title="${escapeHtml(h.customer || '')}">${escapeHtml(h.customer || '（未指定客戶）')}</td><td><span class="d-full">${fmtWhen(h.date)}</span><span class="d-short">${pad2(new Date(h.date).getMonth()+1)}/${pad2(new Date(h.date).getDate())}</span></td><td class="ctr">${fmt(h.qty)}</td><td class="ctr">${fmt(h.unitPrice)}</td></tr>`).join('') +
       `</tbody></table>`;
   }
   return `<div class="hp-head"><b>${escapeHtml(it.name)}</b> 歷史價錢
@@ -3437,60 +3409,6 @@ document.getElementById('exportBackupBtn').addEventListener('click', async ()=>{
   }
 });
 
-// ===== 店內裝置（老闆專用）：員工只有在「已登記的店內裝置」上登入，才拿得到含本錢的商品資料 =====
-function closeStoreDevices(){ const m = document.getElementById('sdMask'); if(m) m.remove(); }
-function newDeviceToken(){ const a = new Uint8Array(16); crypto.getRandomValues(a); return [...a].map(b => b.toString(16).padStart(2, '0')).join(''); }
-async function openStoreDevices(){
-  if(!isBoss()){ alert('只有老闆帳號可以管理店內裝置'); return; }
-  const mine = getStoreToken();
-  let list = [], err = '';
-  try{ list = await FB.listStoreDevices(); }catch(e){ err = cloudErrMsg(e); }
-  list.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
-  const mineOk = !!mine && list.some(d => d.id === mine);
-  const rowsHtml = list.length ? list.map(d => `<div class="sd-row"><div><b>${escapeHtml(d.name || '（未命名）')}</b>${d.id === mine ? '<span class="sd-me">這台</span>' : ''}<div class="sd-sub">登記於 ${escapeHtml(fmtWhenFull(d.createdAt) || '—')}</div></div><button type="button" class="sd-del" data-id="${escapeHtml(d.id)}">取消登記</button></div>`).join('')
-    : '<div class="sd-sub">還沒有登記任何裝置</div>';
-  // 自己的彈窗（掛在 body 上；共用的 #qkMask 在「打單」分頁裡面，從「交易」分頁開會看不到）
-  let mask = document.getElementById('sdMask');
-  if(!mask){
-    mask = document.createElement('div'); mask.id = 'sdMask'; mask.className = 'qk-mask on';
-    mask.innerHTML = '<div class="qk-dlg" id="sdDlg"></div>';
-    mask.addEventListener('click', e => { if(e.target === mask) closeStoreDevices(); });
-    document.body.appendChild(mask);
-  }
-  document.getElementById('sdDlg').innerHTML = (`<h3>店內裝置</h3>
-    <div class="sd-note">在這裡登記的裝置，員工登入後看得到本錢；員工在其他地方登入（沒登記過的電腦、手機、家裡）看不到。</div>
-    ${err ? `<div class="sd-err">讀取失敗：${escapeHtml(err)}</div>` : ''}
-    <div class="sd-list">${rowsHtml}</div>
-    ${mineOk ? '<div class="sd-sub">這台已經登記為店內裝置。</div>' : '<label for="sdName">把「這台」登記為店內裝置（取個名字）</label><input type="text" id="sdName" placeholder="例如：櫃台電腦、iPad">'}
-    <div class="qk-row"><button type="button" id="sdClose">關閉</button>${mineOk ? '' : '<button type="button" class="pri" id="sdAdd">登記這台</button>'}</div>`);
-  const dlg = document.getElementById('sdDlg');
-  document.getElementById('sdClose').onclick = closeStoreDevices;
-  const add = document.getElementById('sdAdd');
-  if(add) add.onclick = async ()=>{
-    const name = (document.getElementById('sdName').value || '').trim();
-    if(!name){ alert('請幫這台取個名字（例如：櫃台電腦）'); return; }
-    add.disabled = true; add.textContent = '登記中…';
-    try{
-      const k = await FB.getDataKey('store');
-      if(!k){ alert('雲端還沒有「店內版鑰匙」（config / dataKeyStore），請先建立後再登記。'); add.disabled = false; add.textContent = '登記這台'; return; }
-      const token = newDeviceToken();
-      await FB.addStoreDevice(token, {k, name, createdAt:new Date().toISOString()});
-      try{ localStorage.setItem(STORE_TOKEN_KEY, token); }catch(e){ alert('這台瀏覽器不讓儲存資料，登記沒有生效。'); await FB.deleteStoreDevice(token); }
-      showToast('已登記為店內裝置：' + name);
-      openStoreDevices();
-    }catch(e){ alert('登記失敗：' + cloudErrMsg(e)); add.disabled = false; add.textContent = '登記這台'; }
-  };
-  dlg.querySelectorAll('.sd-del').forEach(b => b.onclick = async ()=>{
-    if(!confirm('確定取消這台裝置的登記嗎？取消後，員工在那台裝置登入就看不到本錢（下次重新整理後生效）。')) return;
-    try{
-      await FB.deleteStoreDevice(b.dataset.id);
-      if(b.dataset.id === getStoreToken()){ try{ localStorage.removeItem(STORE_TOKEN_KEY); }catch(e){} }
-      openStoreDevices();
-    }catch(e){ alert('取消失敗：' + cloudErrMsg(e)); }
-  });
-}
-document.getElementById('storeDevBtn').addEventListener('click', openStoreDevices);
-
 // ===== 匯入備份（老闆專用）：只補回「雲端沒有」的客戶與交易，雲端已有的不動 =====
 document.getElementById('importBackupBtn').addEventListener('click', ()=>{
   if(currentRole !== 'boss'){ alert('只有老闆帳號可以匯入備份'); return; }
@@ -3593,8 +3511,7 @@ function snapshotCart(){
       if(it.qk && it.qk.cost !== undefined && it.qk.cost !== null && it.qk.cost !== '') l.cost = fmtNum(it.qk.cost);   // 快捷鍵品項若有填本錢才記
       return l;
     }
-    const rawCost = (it.costSnap !== undefined && it.costSnap !== null) ? it.costSnap : it.base[5];
-    const cost = (rawCost === undefined || rawCost === null || rawCost === '') ? null : fmtNum(rawCost);   // 沒有本錢資料就記 null（不要記成 0）
+    const cost = (it.costSnap !== undefined && it.costSnap !== null) ? fmtNum(it.costSnap) : fmtNum(it.base[5]);
     const l = {...base, type:'item', code: it.code, barcode: it.barcode, cost, note: it.note || ''};
     if(it.disc) l.disc = it.disc;
     return l;
@@ -4138,7 +4055,6 @@ function applyMode(){
   setTimeout(updateStickyOffset, 0);
   try{ renderQK(); }catch(e){}
   document.body.classList.toggle('staff', !boss);
-  syncCostClass();
   if(!boss && document.body.classList.contains('jy-view')){ document.body.classList.remove('jy-view'); if(typeof syncViewBtns==='function') syncViewBtns(); }
   const lb = document.getElementById('lockBtn');
   lb.innerHTML = boss ? '<span class="ico">🔓</span><span class="lbl">老闆（登出）</span>' : '<span class="ico">🔒</span><span class="lbl">員工（登出）</span>';

@@ -50,22 +50,9 @@ service cloud.firestore {
       allow read: if isBoss();
       allow write: if false;
     }
-    match /config/dataKeyStaff {   // 員工版（不含本錢）的鑰匙：所有員工都讀得到
+    match /config/dataKeyStaff {
       allow read: if signedIn();
       allow write: if false;
-    }
-    match /config/dataKeyStore {   // 店內版（含本錢）的鑰匙：只有老闆讀得到（員工要靠「已登記的店內裝置」拿，見下面 storeDevices）
-      allow read: if isBoss();
-      allow write: if false;
-    }
-
-    // 店內裝置：文件名稱＝這台裝置的裝置碼（又長又隨機）。員工只能「知道裝置碼才讀得到」，不能列出；
-    // 老闆可以列出、新增、取消（刪除）。文件裡放店內版的鑰匙。
-    match /storeDevices/{token} {
-      allow get: if signedIn();
-      allow list: if isBoss();
-      allow create, delete: if isBoss();
-      allow update: if false;
     }
 
     // 其他一律不開放
