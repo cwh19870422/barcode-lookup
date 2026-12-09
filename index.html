@@ -84,9 +84,8 @@
   .price-cell{min-width:0; position:relative;} .price-cell .lbl{position:absolute; left:0; top:0; bottom:0; width:30px; padding-left:0 !important; padding-right:0 !important; background:var(--paper-alt); color:var(--text); font-family:var(--sysfont); font-weight:600; font-size:13px; display:flex; align-items:center; justify-content:center; padding:0 9px; flex-shrink:0;}
   .price-cell .val{background:var(--paper-alt); font-family:var(--sysfont); font-size:19px; font-weight:800; color:var(--text); letter-spacing:-0.01em; flex:1; display:flex; align-items:center; justify-content:center; padding:9px 4px; text-align:center;}
   .price-cell.cost .val{color:var(--red);}
-  /* 員工模式：藏起搜尋分頁、本錢、管理連結 */
-  body.staff #exportBackupBtn, body.staff #importBackupBtn, body.staff .price-cell.cost, body.staff .txn-del, body.staff #topLink{display:none !important;}
-  body.staff .prices{grid-template-columns:repeat(4,minmax(0,1fr));}
+  /* 員工模式：藏起備份、刪除、管理連結（本錢員工也看得到） */
+  body.staff #exportBackupBtn, body.staff #importBackupBtn, body.staff .txn-del, body.staff #topLink{display:none !important;}
   .price-cell.sell .val{color:var(--text);}
   .empty{text-align:center; padding:70px 20px; color:var(--text);}
   .empty .big{font-family:var(--monofont); font-size:12.5px; letter-spacing:0.08em; text-transform:uppercase; margin-bottom:8px; color:var(--text);}
@@ -119,7 +118,7 @@
   }
   .sticky-controls{position:relative !important; z-index:40 !important; background:var(--paper); padding-top:8px; padding-bottom:18px;}   /* 搜尋客戶列：不凍結 */
   .price-cell .val{padding-left:30px !important; padding-right:30px !important;}
-  @media (max-width:520px){.price-cell .lbl{position:static; width:auto;} .price-cell .val{padding-left:2px !important; padding-right:2px !important;} .prices{grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px;} body.staff .prices{grid-template-columns:repeat(4,minmax(0,1fr));} .price-cell{flex-direction:column;} .price-cell .lbl{padding:3px 0; font-size:12px; width:auto;} .price-cell .val{padding:8px 2px; font-size:15px !important;} header{padding:20px 16px 12px;} main{padding:12px 16px 60px;} .tabs{padding-left:16px; padding-right:16px;} .price-cell .val{font-size:17px;}}
+  @media (max-width:520px){.price-cell .lbl{position:static; width:auto;} .price-cell .val{padding-left:2px !important; padding-right:2px !important;} .prices{grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px;} .price-cell{flex-direction:column;} .price-cell .lbl{padding:3px 0; font-size:12px; width:auto;} .price-cell .val{padding:8px 2px; font-size:15px !important;} header{padding:20px 16px 12px;} main{padding:12px 16px 60px;} .tabs{padding-left:16px; padding-right:16px;} .price-cell .val{font-size:17px;}}
   ::selection{background:rgba(68,65,62,0.25);}
   /* 從搜尋加入商品：出貨清單那一列閃綠色＋提示 */
   @keyframes justAdded{0%{background:rgba(93,106,88,0.45);} 100%{background:transparent;}}
@@ -1531,7 +1530,7 @@ function toggleHistoryPanel(btn){
     if(!entries.length){
       panel.innerHTML = `<div class="hist-empty">${escapeHtml(selectedCustomer.name)} 沒有這項商品的歷史交易紀錄</div>`;
     }else{
-      const showCost = isBoss();
+      const showCost = true;   // 員工也看得到當時本錢
       let html = `<table><thead><tr><th>日期</th><th>數量</th><th>金額</th>${showCost ? '<th>當時本錢</th>' : ''}</tr></thead><tbody>`;
       entries.forEach(h=>{
         const d = new Date(h.date);
