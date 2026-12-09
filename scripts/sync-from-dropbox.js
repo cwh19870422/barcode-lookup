@@ -100,7 +100,7 @@ function parseWorkbook(XLSX, buf, id) {
   const cNote = col('note'), cCode = col('customcode'), cBarcode = col('barcode'),
         cDesc = col('description'), cCost = col('averagecost'),
         cA = col('pricea'), cB = col('priceb'), cC = col('pricec'), cD = col('priced'),
-        cSell = col('sellingprice');
+        cSell = col('sellingprice'), cPricef = col('pricef');   // pricef：員工畫面「本錢」欄要顯示的那一格
   if (cDesc === -1) throw new Error('找不到 DESCRIPTION 欄位');
 
   const rows = [];
@@ -122,6 +122,7 @@ function parseWorkbook(XLSX, buf, id) {
       cC > -1 ? priceValue(f[cC], 'PRICEC', d) : null,
       cD > -1 ? priceValue(f[cD], 'PRICED', d) : null,
       cSell > -1 ? priceValue(f[cSell], 'SELLINGPRICE', d) : null,
+      cPricef > -1 ? priceValue(f[cPricef], 'PRICEF', d) : null,   // index 11（員工版才會保留）
     ]);
   }
   if (!rows.length) throw new Error('沒有任何商品列');

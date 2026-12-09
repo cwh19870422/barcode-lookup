@@ -1306,6 +1306,8 @@ let debounceTimer = null;
 
 function priceCellsHtml(r, q){
   const name = r[4], cost = r[5], priceA = r[6], priceB = r[7], priceC = r[8], priceD = r[9];
+  // 「本」欄：老闆看 AVERAGECOST（r[5]）；員工看 Excel 的 pricef（r[11]）；資料還沒帶 pricef 欄時（舊格式）先照舊用 r[5]
+  const shownCost = (!isBoss() && r.length > 11) ? r[11] : cost;
   return `
     <div class="prices">
       <div class="price-cell sell" data-name="${escapeHtml(name)}" data-value="${escapeHtml(fmt(priceA))}"><div class="lbl">賣</div><div class="val">${fmt(priceA)}</div></div>
@@ -1313,7 +1315,7 @@ function priceCellsHtml(r, q){
       <div class="price-cell" data-name="${escapeHtml(name)}" data-value="${escapeHtml(fmtCost(priceC))}"><div class="lbl">3</div><div class="val">${fmtCost(priceC)}</div></div>
       <div class="price-cell" data-name="${escapeHtml(name)}" data-value="${escapeHtml(fmtCost(priceD))}"><div class="lbl">4</div><div class="val">${fmtCost(priceD)}</div></div>
       ${(typeof cost==='number' && cost>0) ? `<div class="price-cell jy" data-name="${escapeHtml(name)}" data-value="${escapeHtml(fmtCost(cost/1.05*0.97))}"><div class="lbl">今英價</div><div class="val">${fmtCost(cost/1.05*0.97)}</div></div>` : `<div class="price-cell jy" data-name="${escapeHtml(name)}" data-value=""><div class="lbl">今英價</div><div class="val">—</div></div>`}
-      <div class="price-cell cost" data-name="${escapeHtml(name)}" data-value="${escapeHtml(fmtCost(cost))}"><div class="lbl">本</div><div class="val">${fmtCost(cost)}</div></div>
+      <div class="price-cell cost" data-name="${escapeHtml(name)}" data-value="${escapeHtml(fmtCost(shownCost))}"><div class="lbl">本</div><div class="val">${fmtCost(shownCost)}</div></div>
     </div>`;
 }
 
@@ -1530,7 +1532,7 @@ function toggleHistoryPanel(btn){
     if(!entries.length){
       panel.innerHTML = `<div class="hist-empty">${escapeHtml(selectedCustomer.name)} 沒有這項商品的歷史交易紀錄</div>`;
     }else{
-      const showCost = true;   // 員工也看得到當時本錢
+      const showCost = isBoss();   // 歷史裡記的是 AVERAGECOST，員工不顯示（員工只看商品的「本」欄＝pricef）
       let html = `<table><thead><tr><th>日期</th><th>數量</th><th>金額</th>${showCost ? '<th>當時本錢</th>' : ''}</tr></thead><tbody>`;
       entries.forEach(h=>{
         const d = new Date(h.date);
@@ -1556,7 +1558,7 @@ function toggleHistoryPanel(btn){
   if(!entries.length){
     panel.innerHTML = `<div class="hist-empty">尚無歷史交易紀錄</div>`;
   }else{
-    let html = `<table><thead><tr><th>客人</th><th>日期</th><th>數量</th><th>金額</th><th>當時本錢</th></tr></thead><tbody>`;
+    let html = `<table><thead><tr><th>客人</th><th>日期</th><th>數量</th><th>金額</th>${isBoss() ? '<th>當時本錢</th>' : ''}</tr></thead><tbody>`;
     entries.forEach(h=>{
       const d = new Date(h.date);
       const dateStr = isNaN(d) ? escapeHtml(h.date) : d.toLocaleDateString('zh-TW', {year:'numeric', month:'numeric', day:'numeric'});
@@ -1565,7 +1567,7 @@ function toggleHistoryPanel(btn){
         <td>${dateStr}</td>
         <td>${fmt(h.qty)}</td>
         <td>${fmt(h.amount)}</td>
-        <td>${fmtCost(h.cost)}</td>
+        ${isBoss() ? `<td>${fmtCost(h.cost)}</td>` : ''}
       </tr>`;
     });
     html += `</tbody></table>`;

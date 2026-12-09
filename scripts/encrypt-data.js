@@ -21,7 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const FORMAT = 2; // 資料格式版本；改變輸出格式時調高，才會強制重新產生檔案
+const FORMAT = 3; // 資料格式版本；改變輸出格式時調高，才會強制重新產生檔案（3＝員工版多一欄 pricef）
 
 function die(msg){ console.error('ERROR: ' + msg); process.exit(1); }
 
@@ -57,6 +57,9 @@ function encrypt(obj, key){
   return JSON.stringify({ v: 1, iv: iv.toString('base64'), ct: ct.toString('base64') });
 }
 
+// 欄位：[0 分類序號, 1 備註, 2 編號, 3 條碼, 4 品名, 5 本錢(AVERAGECOST), 6~9 A~D 價, 10 定價, 11 pricef]
+// 員工畫面的「本」欄顯示 index 11 的 pricef（員工單記帳時仍記 index 5）；老闆版不需要 pricef，拿掉
+const bossData = { ...data, rows: data.rows.map(r => r.slice(0, 11)) };
 const staffData = data;
 
 // 先自我驗證：解得回來、員工版真的沒有本錢，才寫檔
@@ -66,9 +69,13 @@ function decrypt(pkgText, key){
   d.setAuthTag(buf.subarray(buf.length - 16));
   return JSON.parse(Buffer.concat([d.update(buf.subarray(0, buf.length - 16)), d.final()]).toString('utf8'));
 }
-const bossEnc = encrypt(data, bossKey), staffEnc = encrypt(staffData, staffKey);
+const bossEnc = encrypt(bossData, bossKey), staffEnc = encrypt(staffData, staffKey);
 const b2 = decrypt(bossEnc, bossKey), s2 = decrypt(staffEnc, staffKey);
 if(b2.rows.length !== data.rows.length || s2.rows.length !== data.rows.length) die('自我驗證失敗：筆數不符');
+if(b2.rows.some(r => r.length !== 11)) die('自我驗證失敗：老闆版的欄位數不對');
+if(JSON.stringify(b2.rows.map(r => r[5])) !== JSON.stringify(data.rows.map(r => r[5]))) die('自我驗證失敗：老闆版的本錢與原始資料不同');
+if(JSON.stringify(s2.rows.map(r => r[5])) !== JSON.stringify(data.rows.map(r => r[5]))) die('自我驗證失敗：員工版的本錢（index 5）與原始資料不同');
+if(JSON.stringify(s2.rows.map(r => r[11])) !== JSON.stringify(data.rows.map(r => r[11]))) die('自我驗證失敗：員工版的 pricef（index 11）與原始資料不同');
 try{ decrypt(staffEnc, bossKey); die('自我驗證失敗：老闆鑰匙竟然能解開員工版'); }catch(e){ if(String(e.message).startsWith('ERROR')) throw e; }
 try{ decrypt(bossEnc, staffKey); die('自我驗證失敗：員工鑰匙竟然能解開老闆版'); }catch(e){ /* 預期會失敗 */ }
 
