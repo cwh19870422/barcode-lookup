@@ -1418,7 +1418,7 @@ function doSearch(fromInput){
   }
   resultsEl.innerHTML = html;
   // 掃條碼（輸入內容剛好等於某個商品的條碼／編號）：顯示結果後馬上清空輸入欄，可以連續掃下一個
-  if(fromInput === true && q.length >= 4 && matches.some(r => (r[3] && r[3] === q) || (r[2] && r[2] === q))){
+  if(fromInput === true && q.length >= 4 && matches.some(r => codeEq(r[3], q) || codeEq(r[2], q))){
     input.value = ''; clearBtn.style.visibility = 'hidden';
     statusEl.innerHTML = `條碼 <b>${escapeHtml(q)}</b>：找到 <b>${total}</b> 筆（輸入欄已清空，可繼續掃下一個）`;
   }
@@ -1776,6 +1776,10 @@ let pendingQty = {};
 
 function rowKey(r){ return (r[3] || r[4]); }
 
+// 條碼／編號比對：不分大小寫、忽略前後空白（掃描槍在 Caps Lock 下送出小寫、或 Excel 條碼欄多了空白，都能直接相符）
+function normCode(v){ return String(v ?? '').trim().toUpperCase(); }
+function codeEq(cell, q){ const c = normCode(cell); return c !== '' && c === normCode(q); }
+
 function getScanQty(){
   return 1;
 }
@@ -1826,7 +1830,7 @@ function doOrderSearch(){
   // matches ANY barcode format (numeric EAN/UPC or alphanumeric internal codes like "S010777")
   // exact barcode OR code match (typical of a barcode scanner) -> add directly, skip the browsable list
   // some products have their real barcode entered in the CUSTOMCODE(編號) field instead of BARCODE, so check both
-  const exactMatch = rows.find(r => ((r[3]||'') !== '' && (r[3]||'') === q) || ((r[2]||'') !== '' && (r[2]||'') === q));
+  const exactMatch = rows.find(r => codeEq(r[3], q) || codeEq(r[2], q));
   if(exactMatch){ renderRefine('', 'orderRefineRow'); scanAddDirect(exactMatch, multQty); return; }
 
   renderRefine(q, 'orderRefineRow');
@@ -1914,7 +1918,7 @@ orderInput.addEventListener('keydown', (e)=>{
   if(!raw) return;
   const {qty: multQty, q} = parseQtyPrefix(raw);
   if(!q) return;
-  const exact = rows.find(r => ((r[3]||'') === q) || ((r[2]||'') === q));
+  const exact = rows.find(r => codeEq(r[3], q) || codeEq(r[2], q));
   if(exact){ scanAddDirect(exact, multQty); return; }
   // 長得像條碼（英數、無空白、至少 5 碼）、又完全搜不到任何商品 → 跳出提醒
   if(/^[A-Za-z0-9\-]{5,}$/.test(q) && !searchRows(q, 1).length){

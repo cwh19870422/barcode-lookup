@@ -157,8 +157,8 @@ function convertFolder(inputDir) {
         rows.push([
           catIdx,
           cNote > -1 ? (r[cNote] ?? '') : '',
-          cCode > -1 ? String(r[cCode] ?? '') : '',
-          cBarcode > -1 ? String(r[cBarcode] ?? '') : '',
+          cCode > -1 ? String(r[cCode] ?? '').trim() : '',
+          cBarcode > -1 ? String(r[cBarcode] ?? '').trim() : '',
           String(desc).trim(),
           cCost > -1 ? toNum(r[cCost]) : null,
           cA > -1 ? toNum(r[cA]) : null,
