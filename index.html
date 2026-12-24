@@ -2336,7 +2336,7 @@ cartBody.addEventListener('input', (e)=>{
     if(taxMode && !cart[i].special){ cart[i].taxed = true; cart[i].preTax = Math.round(v / TAX_RATE * 100) / 100; }   // 含稅模式下手動改的價視為已含稅
   }else if(e.target.classList.contains('cart-qty')){
     const q = Math.round(fmtNum(e.target.value));
-    if(q !== 0){ if(cart[i]._qtyBefore === undefined) cart[i]._qtyBefore = cart[i].qty; cart[i].qty = q; }   // 允許負數（退貨）；0 或空白暫不更新，離開欄位時還原
+    if(q !== 0) cart[i].qty = q;   // 允許負數（退貨）；0 或空白暫不更新，離開欄位時還原
   }else if(e.target.classList.contains('cart-note')){
     cart[i].note = e.target.value;
   }
@@ -2346,17 +2346,8 @@ cartBody.addEventListener('input', (e)=>{
 });
 
 // 數量改成負數（退貨）或改回正數後，整理這一行的 key；若剛好和另一行同 key 就併成一行
-function rekeyAfterQty(i, prevQty){
+function rekeyAfterQty(i){
   const it = cart[i]; if(!it) return;
-  // 直接把「已有的銷售行」改成負數（退貨）：原本的數量保留，退貨另外成一行（已有退貨行就加進去），不要把原本的數量蓋掉
-  if(!it.special && prevQty > 0 && it.qty < 0){
-    const retQty = it.qty, retKey = String(it.key).replace(/\|ret$/,'') + '|ret';
-    it.qty = prevQty;
-    const ex = cart.find((c,j)=> j!==i && c.key===retKey);
-    if(ex) ex.qty += retQty;
-    else cart.splice(i+1, 0, {...it, key:retKey, qty:retQty, note:''});
-    return;
-  }
   const base = String(it.key).replace(/\|ret$/,'');
   const nk = base + (it.qty < 0 ? '|ret' : '');
   if(nk !== it.key){
@@ -2367,7 +2358,7 @@ function rekeyAfterQty(i, prevQty){
 cartBody.addEventListener('change', (e)=>{
   if(e.target.classList.contains('cart-qty')){
     const i = parseInt(e.target.dataset.idx,10), it = cart[i];
-    if(it){ const prev = it._qtyBefore; delete it._qtyBefore; rekeyAfterQty(i, prev); renderCart(); }
+    if(it){ rekeyAfterQty(i); renderCart(); }
     return;
   }
   if(e.target.classList.contains('hp-only')){ histOnlyCust = !e.target.checked; renderCart(); }
@@ -2470,7 +2461,7 @@ function cqEnsurePad(){
       const v = (cqBuf ? parseInt(cqBuf,10) : Math.abs(it.qty)) * (cqNeg ? -1 : 1);   // 只按了 ± ＝ 把目前數量正負對調
       if(!v){ const el = cqPad.querySelector('.cq-val'); el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 260); return; }   // 數量不能是 0
       const i = cqCur; closeQtyPad();
-      const prevQ = it.qty; it.qty = v; rekeyAfterQty(i, prevQ); renderCart();
+      it.qty = v; rekeyAfterQty(i); renderCart();
       return;
     } else { let nb = (cqBuf + k).replace(/^0+/, ''); if(nb === '') nb = '0'; if(nb.length > 4) return; cqBuf = nb; }
     cqShowVal();
