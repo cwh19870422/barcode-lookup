@@ -2309,7 +2309,7 @@ function renderCart(){
 }
 
 function updateCartTotals(){
-  const totalQty = realItems(cart).reduce((s,it)=>s+fmtNum(it.qty),0);
+  const totalQty = realItems(cart).reduce((s,it)=>s+Math.max(0,fmtNum(it.qty)),0);
   const totalAmt = cart.reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
   // 有按稅金時：分成「未稅總額」與「含稅總額」；沒有稅金行就維持原本的「總金額」
   const taxAmt = cart.filter(it => it.special === '稅金').reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
@@ -2610,7 +2610,7 @@ function renderHeldOrders(){
   }
   let html = `<div class="held-orders-title">暫存的訂單（${heldOrders.length}）</div>`;
   heldOrders.forEach(h=>{
-    const totalQty = realItems(h.cart).reduce((s,it)=>s+fmtNum(it.qty),0);
+    const totalQty = realItems(h.cart).reduce((s,it)=>s+Math.max(0,fmtNum(it.qty)),0);
     const totalAmt = h.cart.reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
     const name = h.customer ? h.customer.name : '未指定客戶';
     html += `<div class="held-order-card" data-id="${h.id}" role="button" tabindex="0" title="點一下取回這筆暫存訂單">
@@ -2896,7 +2896,7 @@ function renderOrderHtml(o){
       <td style="${cell} text-align:right;">${fmt(l.amount)}</td>
       <td style="${cell}">${escapeHtml(l.note || '')}</td>
     </tr>`).join('');
-  const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+fmtNum(l.qty),0);
+  const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const f = 'padding:8px 4px;';
   const tfoot = o.hasTax ? `
       <tr style="border-top:2px solid #000; font-weight:700;">
@@ -2961,7 +2961,7 @@ function renderOrderHtmlNoPrice(o){
       <td style="${cell} text-align:center;">${l.qty}</td>
       <td style="${cell}">${escapeHtml(l.note || '')}</td>
     </tr>`).join('');
-  const totalQty = items.reduce((s,l)=>s+fmtNum(l.qty),0);
+  const totalQty = items.reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const head = full.slice(0, full.indexOf('<table'));   // 沿用原本的客人名稱、日期、電話地址、抬頭統編
   return head + `<table style="width:100%; border-collapse:collapse; font-size:15px;">
         <thead><tr style="border-bottom:2px solid #000;">
@@ -3037,7 +3037,7 @@ function renderReceiptHtml(o){
         <tbody>${items.map(l => `<tr><td style="${td} padding-right:4px;">${escapeHtml(l.name || '')}</td><td style="${td} text-align:center; white-space:nowrap;">${l.qty}</td></tr>`).join('')}</tbody>
       </table>
       </div>
-      <div style="border-top:3px double #000; margin-top:8px; padding-top:6px; display:flex; justify-content:flex-end; font-weight:700; font-size:16px;">共 ${items.reduce((s,l)=>s+fmtNum(l.qty),0)} 件</div>
+      <div style="border-top:3px double #000; margin-top:8px; padding-top:6px; display:flex; justify-content:flex-end; font-weight:700; font-size:16px;">共 ${items.reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0)} 件</div>
     </div>`;
   }
   const rowsHtml = (o.lines || []).map(l => `
@@ -3047,7 +3047,7 @@ function renderReceiptHtml(o){
       <td style="${td} text-align:center; padding:4px 4px; white-space:nowrap;">${l.type === 'fee' ? '' : l.qty}</td>
       <td style="${td} text-align:right; white-space:nowrap;">${fmt(l.amount)}</td>
     </tr>`).join('');
-  const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+fmtNum(l.qty),0);
+  const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const rt = 'display:flex; justify-content:flex-end; gap:14px;';
   const big = 'font-weight:700; font-size:16px;';
   const totals = o.hasTax
