@@ -494,7 +494,7 @@ table.cart-table tr.ret-row .cart-name::before{content:'退貨 '; color:var(--re
   tr.temp-row td{background:rgba(93,106,88,0.07);}
   table.cart-table input.cart-name-input{font-weight:600; min-width:90px;}
   tr.cart-sel td{background:rgba(126,100,56,0.16) !important;}
-  table.cart-table td.cart-name{cursor:pointer;}
+  table.cart-table td.cart-name{cursor:pointer; -webkit-user-select:text; user-select:text;}
   /* 電腦／平板：備註欄縮成原本的一半，品名變寬、字放大 */
   @media (min-width:641px){
     table.cart-table th.th-note{width:12%; min-width:110px;}
@@ -2364,6 +2364,7 @@ cartBody.addEventListener('change', (e)=>{
   if(e.target.classList.contains('hp-only')){ histOnlyCust = !e.target.checked; renderCart(); }
 });
 
+let nameClickT = null;
 cartBody.addEventListener('click', (e)=>{
   const nb = e.target.closest('.cart-note-btn');
   if(nb){
@@ -2384,9 +2385,16 @@ cartBody.addEventListener('click', (e)=>{
   }
   const nameCell = e.target.closest('td.cart-name');
   if(nameCell){
+    // 在品名上拖曳框選、連點兩下／三下選字：只是要選字複製，不要切換「選取列」（重畫清單會把選到的字清掉）
+    clearTimeout(nameClickT);
+    if(e.detail > 1 || String(window.getSelection() || '').trim() !== '') return;
     const it = cart[parseInt(nameCell.parentElement.dataset.idx,10)];
-    selectedCartKey = (selectedCartKey === it.key) ? null : it.key; // 再點一次取消選取
-    renderCart();
+    // 稍等一下再切換：萬一接著是連點兩下選字，就取消（重畫會把選到的字清掉）
+    nameClickT = setTimeout(()=>{
+      if(String(window.getSelection() || '').trim() !== '') return;
+      selectedCartKey = (selectedCartKey === it.key) ? null : it.key; // 再點一次取消選取
+      renderCart();
+    }, 260);
     return;
   }
   const delBtn = e.target.closest('.cart-del');
