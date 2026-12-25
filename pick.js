@@ -196,7 +196,7 @@ function parseItem(s){
   else if((m = s.match(/(?:^|\s)(\d{1,4})\s*(?:pcs?|ｐｃｓ)\.?\s*$/i))){ qty = +m[1]; s = s.slice(0, m.index); }   // 5pcs、5 PCS、5pc 當數量
   if((m = s.match(/(?:定價|售價|特價|原價|NT\$?|＄|\$)\s*(\d[\d,]*)\s*元?/i))){ price = +m[1].replace(/,/g, ''); s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); }
   else if((m = s.match(/(\d[\d,]*)\s*元/))){ price = +m[1].replace(/,/g, ''); s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); }
-  const name = simplify(s.replace(/\s+/g, ' ').trim());
+  const name = s.replace(/\s+/g, ' ').trim();   // 品名照打的原樣保留，不再自動刪字（簡化詞庫已停用）
   return name ? mkItem({ name, qty, price, reserved, kept: keptN, preorder, wait, tbd }) : null;
 }
 function parseText(txt){
@@ -725,7 +725,7 @@ const findItem = el => { const li = el.closest('.pk-it'); return li && cur().ite
     const it = findItem(e.target); if(!it) return;
     if(e.target.dataset.f === 'name'){ const o = e.target.dataset.orig || '', n = e.target.value.trim();
       if(!n){ it.name = o; e.target.value = o; return; }
-      it.name = n; if(o && n !== o) learn(o, n); e.target.dataset.orig = n; }
+      it.name = n; e.target.dataset.orig = n; }   // 改品名不再偷偷學「刪字規則」
     if(e.target.dataset.f === 'kept') S.editKept = null;
     if(e.target.dataset.f === 'qty' || e.target.dataset.f === 'kept') renderItems();
   });
