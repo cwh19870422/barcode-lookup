@@ -294,7 +294,7 @@
     #tab-order .order-dock.docked .cart-totals:has(#untaxedLine:not([style*="none"])){max-width:280px;}
     #tab-order .order-dock.docked .cart-totals:has(#untaxedLine:not([style*="none"])) .tline:not(.tline-amt) b{font-size:20px;}
   }
-  .cart-section.hide-money ~ .order-bottom #untaxedLine, .cart-section.hide-money ~ .order-bottom .tline-amt{display:none !important;}
+  .cart-section.hide-money ~ .order-bottom #untaxedLine, .cart-section.hide-money ~ .order-bottom #taxedLine, .cart-section.hide-money ~ .order-bottom #freightLine, .cart-section.hide-money ~ .order-bottom .tline-amt{display:none !important;}
   #tab-order .qk{margin-top:0; padding:8px 16px;}
   #tab-order .cart-section{margin-top:12px; padding:12px 16px;}
   #tab-order .cart-title-row{margin-bottom:8px; padding:6px 0; margin-top:-6px;}
@@ -640,7 +640,7 @@ table.cart-table tr.ret-row .cart-name::before{content:'退貨 '; color:var(--re
   .cart-section.hide-money .cart-table th:nth-child(7), .cart-section.hide-money .cart-table td.cart-last,
   .cart-section.hide-money .cart-table th:nth-child(8), .cart-section.hide-money .cart-table td.c-hist,
   .cart-section.hide-money .cart-table tr.fee-row,
-  .cart-section.hide-money .m-last, .cart-section.hide-money #untaxedLine, .cart-section.hide-money .tline-amt{display:none !important;}
+  .cart-section.hide-money .m-last, .cart-section.hide-money #untaxedLine, .cart-section.hide-money #taxedLine, .cart-section.hide-money #freightLine, .cart-section.hide-money .tline-amt{display:none !important;}
   .cart-section.hide-money td.c-qty::before{content:none !important;}
   .btn-clear{background:var(--card); color:var(--red); box-shadow:inset 0 0 0 1.5px var(--red);}
   .btn-print{background:var(--card); color:var(--text); box-shadow:inset 0 0 0 1.5px var(--blue);}
@@ -880,6 +880,8 @@ body.cust-view .prices{grid-template-columns:minmax(0,1fr) !important; max-width
         <div class="cart-totals" id="cartTotals" style="display:none;">
           <div class="tline">總數量 <b id="totalQty">0</b></div>
           <div class="tline" id="untaxedLine" style="display:none;">未稅總額 <b id="untaxedAmt">0</b></div>
+          <div class="tline" id="taxedLine" style="display:none;">含稅總額 <b id="taxedAmt">0</b></div>
+          <div class="tline" id="freightLine" style="display:none;">運費 <b id="freightAmt">0</b></div>
           <div class="tline tline-amt"><span id="totalAmtLabel">總金額</span> <b id="totalAmt">0</b></div>
         </div>
       </div>
@@ -2316,8 +2318,15 @@ function updateCartTotals(){
   const hasTax = cart.some(it => it.special === '稅金');
   document.getElementById('totalQty').textContent = fmt(totalQty);
   document.getElementById('untaxedLine').style.display = hasTax ? '' : 'none';
-  document.getElementById('untaxedAmt').textContent = fmt(totalAmt - taxAmt);
-  document.getElementById('totalAmtLabel').textContent = hasTax ? '含稅總額' : '總金額';
+  // 有稅金又有運費：運費外加——稅金只算商品，運費最後才加，最下面是「結帳總金額」
+  const frAmt = cart.filter(it => it.special === '運費').reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
+  const outside = hasTax && cart.some(it => it.special === '運費');
+  document.getElementById('untaxedAmt').textContent = fmt(totalAmt - taxAmt - (outside ? frAmt : 0));
+  document.getElementById('taxedLine').style.display = outside ? '' : 'none';
+  document.getElementById('freightLine').style.display = outside ? '' : 'none';
+  document.getElementById('taxedAmt').textContent = fmt(totalAmt - frAmt);
+  document.getElementById('freightAmt').textContent = fmt(frAmt);
+  document.getElementById('totalAmtLabel').textContent = outside ? '結帳總金額' : (hasTax ? '含稅總額' : '總金額');
   document.getElementById('totalAmt').textContent = fmt(totalAmt);
 }
 
@@ -2890,12 +2899,21 @@ function startEditTxn(id){
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
+// 運費外加：有稅金又有運費時，運費不放在商品清單，稅金／未稅／含稅只算商品，運費最後才加（結帳總金額）
+function freightOutside(o){
+  const ls = o.lines || [];
+  if(!ls.some(l => l.type==='fee' && l.kind==='稅金') || !ls.some(l => l.type==='fee' && l.kind==='運費')) return null;
+  const sum = f => ls.filter(f).reduce((s,l)=>s+l.amount,0);
+  const total = sum(()=>true), freight = sum(l => l.type==='fee' && l.kind==='運費'), tax = sum(l => l.type==='fee' && l.kind==='稅金');
+  return {freight, untaxed: total - tax - freight, taxed: total - freight, total};
+}
 // 出貨單／已儲存訂單共用同一個畫法：畫面上看到的就是當時列印出來的樣子
 function renderOrderHtml(o){
   if(o.hidePrice) return renderOrderHtmlNoPrice(o);
   const c = o.customer;
   const cell = 'padding:6px 4px; border-bottom:1px solid #ddd;';
-  const rowsHtml = (o.lines || []).map(l => `
+  const fo = freightOutside(o);
+  const rowsHtml = (o.lines || []).filter(l => !(fo && l.type==='fee' && l.kind==='運費')).map(l => `
     <tr>
       <td style="${cell}">${escapeHtml(l.type === 'item' ? (l.code || l.barcode || '') : '')}</td>
       <td style="${cell}">${escapeHtml(l.name || '')}${l.disc ? ` <span style="font-size:13px;">(${l.disc}折)</span>` : ''}</td>
@@ -2910,15 +2928,27 @@ function renderOrderHtml(o){
       <tr style="border-top:2px solid #000; font-weight:700;">
         <td colspan="3" style="${f} text-align:right;">未稅總額</td>
         <td style="${f} text-align:center;">${totalQty}</td>
-        <td style="${f} text-align:right;">${fmt(o.untaxed)}</td>
+        <td style="${f} text-align:right;">${fmt(fo ? fo.untaxed : o.untaxed)}</td>
         <td></td>
       </tr>
       <tr style="font-weight:700;">
         <td colspan="3" style="${f} text-align:right;">含稅總額</td>
         <td></td>
+        <td style="${f} text-align:right;">${fmt(fo ? fo.taxed : o.total)}</td>
+        <td></td>
+      </tr>${fo ? `
+      <tr style="font-weight:700;">
+        <td colspan="3" style="${f} text-align:right;">運費</td>
+        <td></td>
+        <td style="${f} text-align:right;">${fmt(fo.freight)}</td>
+        <td></td>
+      </tr>
+      <tr style="font-weight:700; font-size:1.1em;">
+        <td colspan="3" style="${f} text-align:right;">結帳總金額</td>
+        <td></td>
         <td style="${f} text-align:right;">${fmt(o.total)}</td>
         <td></td>
-      </tr>` : `
+      </tr>` : ''}` : `
       <tr style="border-top:2px solid #000; font-weight:700;">
         <td colspan="3"></td>
         <td style="${f} text-align:center;">${totalQty}</td>
@@ -3048,7 +3078,8 @@ function renderReceiptHtml(o){
       <div style="border-top:3px double #000; margin-top:8px; padding-top:6px; display:flex; justify-content:flex-end; font-weight:700; font-size:16px;">共 ${items.reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0)} 件</div>
     </div>`;
   }
-  const rowsHtml = (o.lines || []).map(l => `
+  const fo = freightOutside(o);
+  const rowsHtml = (o.lines || []).filter(l => !(fo && l.type==='fee' && l.kind==='運費')).map(l => `
     <tr>
       <td style="${td} padding-right:4px;">${escapeHtml(l.name || '')}${l.disc ? `(${l.disc}折)` : ''}</td>
       <td style="${td} text-align:right; white-space:nowrap;">${l.type === 'fee' ? '' : fmt(l.unitPrice)}</td>
@@ -3058,7 +3089,12 @@ function renderReceiptHtml(o){
   const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const rt = 'display:flex; justify-content:flex-end; gap:14px;';
   const big = 'font-weight:700; font-size:16px;';
-  const totals = o.hasTax
+  const totals = fo
+    ? `<div style="${rt}"><span>共 ${totalQty} 件　未稅總額</span><span>${fmt(fo.untaxed)}</span></div>
+       <div style="${rt}"><span>含稅總額</span><span>${fmt(fo.taxed)}</span></div>
+       <div style="${rt}"><span>運費</span><span>${fmt(fo.freight)}</span></div>
+       <div style="${rt} ${big}"><span>結帳總金額</span><span>${fmt(o.total)}</span></div>`
+    : o.hasTax
     ? `<div style="${rt}"><span>共 ${totalQty} 件　未稅總額</span><span>${fmt(o.untaxed)}</span></div>
        <div style="${rt} ${big}"><span>含稅總額</span><span>${fmt(o.total)}</span></div>`
     : `<div style="${rt} ${big}"><span>共 ${totalQty} 件　總額</span><span>${fmt(o.total)}</span></div>`;
@@ -3541,7 +3577,7 @@ function snapshotCart(){
     goods: lines.filter(l => l.type !== 'fee').reduce((s,l)=>s+l.amount,0),
     shipping: sumKind('運費'), prevBalance: sumKind('前帳'), refund: sumKind('退費'),
     tax, hasTax: lines.some(l => l.type==='fee' && l.kind==='稅金'),
-    untaxed: total - tax, total,
+    untaxed: total - tax - (lines.some(l => l.type==='fee' && l.kind==='稅金') ? sumKind('運費') : 0), total,
     hidePrice: hideMoney   // 這張單是「隱藏金額」：補印時也照樣隱藏
   };
 }
