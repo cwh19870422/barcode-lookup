@@ -2899,21 +2899,24 @@ function startEditTxn(id){
   window.scrollTo({top:0, behavior:'smooth'});
 }
 
-// 運費外加：有稅金又有運費時，運費不放在商品清單，稅金／未稅／含稅只算商品，運費最後才加（結帳總金額）
-function freightOutside(o){
+// 有稅金時：稅金、運費都不放在商品清單，改放在下方合計區（未稅總額、稅金、含稅總額、[運費、結帳總金額]）
+// 運費外加：稅金只算商品，運費最後才加。沒有稅金就回傳 null（維持原本的畫法）
+function taxSummary(o){
   const ls = o.lines || [];
-  if(!ls.some(l => l.type==='fee' && l.kind==='稅金') || !ls.some(l => l.type==='fee' && l.kind==='運費')) return null;
+  if(!ls.some(l => l.type==='fee' && l.kind==='稅金')) return null;
   const sum = f => ls.filter(f).reduce((s,l)=>s+l.amount,0);
-  const total = sum(()=>true), freight = sum(l => l.type==='fee' && l.kind==='運費'), tax = sum(l => l.type==='fee' && l.kind==='稅金');
-  return {freight, untaxed: total - tax - freight, taxed: total - freight, total};
+  const total = sum(()=>true), tax = sum(l => l.type==='fee' && l.kind==='稅金'), freight = sum(l => l.type==='fee' && l.kind==='運費');
+  const hasFreight = ls.some(l => l.type==='fee' && l.kind==='運費');
+  return {tax, freight, hasFreight, untaxed: total - tax - freight, taxed: total - freight, total};
 }
+const inTotals = (ts, l) => ts && l.type==='fee' && (l.kind==='稅金' || (ts.hasFreight && l.kind==='運費'));   // 這一行改放到合計區
 // 出貨單／已儲存訂單共用同一個畫法：畫面上看到的就是當時列印出來的樣子
 function renderOrderHtml(o){
   if(o.hidePrice) return renderOrderHtmlNoPrice(o);
   const c = o.customer;
   const cell = 'padding:6px 4px; border-bottom:1px solid #ddd;';
-  const fo = freightOutside(o);
-  const rowsHtml = (o.lines || []).filter(l => !(fo && l.type==='fee' && l.kind==='運費')).map(l => `
+  const ts = taxSummary(o);
+  const rowsHtml = (o.lines || []).filter(l => !inTotals(ts, l)).map(l => `
     <tr>
       <td style="${cell}">${escapeHtml(l.type === 'item' ? (l.code || l.barcode || '') : '')}</td>
       <td style="${cell}">${escapeHtml(l.name || '')}${l.disc ? ` <span style="font-size:13px;">(${l.disc}折)</span>` : ''}</td>
@@ -2924,31 +2927,22 @@ function renderOrderHtml(o){
     </tr>`).join('');
   const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const f = 'padding:8px 4px;';
-  const tfoot = o.hasTax ? `
-      <tr style="border-top:2px solid #000; font-weight:700;">
-        <td colspan="3" style="${f} text-align:right;">未稅總額</td>
-        <td style="${f} text-align:center;">${totalQty}</td>
-        <td style="${f} text-align:right;">${fmt(fo ? fo.untaxed : o.untaxed)}</td>
+  const g = 'padding:2px 4px; font-weight:700;';
+  const tr = (label, qty, amt, tdStyle, trStyle) => `
+      <tr style="${trStyle || ''}">
+        <td colspan="3" style="${tdStyle} text-align:right;">${label}</td>
+        <td style="${tdStyle} text-align:center;">${qty}</td>
+        <td style="${tdStyle} text-align:right;">${amt}</td>
         <td></td>
-      </tr>
-      <tr style="font-weight:700;">
-        <td colspan="3" style="${f} text-align:right;">含稅總額</td>
-        <td></td>
-        <td style="${f} text-align:right;">${fmt(fo ? fo.taxed : o.total)}</td>
-        <td></td>
-      </tr>${fo ? `
-      <tr style="font-weight:700;">
-        <td colspan="3" style="${f} text-align:right;">運費</td>
-        <td></td>
-        <td style="${f} text-align:right;">${fmt(fo.freight)}</td>
-        <td></td>
-      </tr>
-      <tr style="font-weight:700; font-size:1.1em;">
-        <td colspan="3" style="${f} text-align:right;">結帳總金額</td>
-        <td></td>
-        <td style="${f} text-align:right;">${fmt(o.total)}</td>
-        <td></td>
-      </tr>` : ''}` : `
+      </tr>`;
+  const tfoot = ts ? (
+      tr('未稅總額', totalQty, fmt(ts.untaxed), g + ' padding-top:6px;', 'border-top:2px solid #000;') +
+      tr('稅金 (5%)', '', fmt(ts.tax), g + ' padding-bottom:4px; border-bottom:1px solid #999;') +
+      tr('含稅總額', '', fmt(ts.taxed), g) +
+      (ts.hasFreight
+        ? tr('運費', '', fmt(ts.freight), g) + tr('結帳總金額', '', fmt(ts.total), g + ' padding-top:5px; font-size:1.15em; border-top:3px double #000;')
+        : '')
+    ) : `
       <tr style="border-top:2px solid #000; font-weight:700;">
         <td colspan="3"></td>
         <td style="${f} text-align:center;">${totalQty}</td>
@@ -3078,8 +3072,8 @@ function renderReceiptHtml(o){
       <div style="border-top:3px double #000; margin-top:8px; padding-top:6px; display:flex; justify-content:flex-end; font-weight:700; font-size:16px;">共 ${items.reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0)} 件</div>
     </div>`;
   }
-  const fo = freightOutside(o);
-  const rowsHtml = (o.lines || []).filter(l => !(fo && l.type==='fee' && l.kind==='運費')).map(l => `
+  const ts = taxSummary(o);
+  const rowsHtml = (o.lines || []).filter(l => !inTotals(ts, l)).map(l => `
     <tr>
       <td style="${td} padding-right:4px;">${escapeHtml(l.name || '')}${l.disc ? `(${l.disc}折)` : ''}</td>
       <td style="${td} text-align:right; white-space:nowrap;">${l.type === 'fee' ? '' : fmt(l.unitPrice)}</td>
@@ -3089,14 +3083,16 @@ function renderReceiptHtml(o){
   const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const rt = 'display:flex; justify-content:flex-end; gap:14px;';
   const big = 'font-weight:700; font-size:16px;';
-  const totals = fo
-    ? `<div style="${rt}"><span>共 ${totalQty} 件　未稅總額</span><span>${fmt(fo.untaxed)}</span></div>
-       <div style="${rt}"><span>含稅總額</span><span>${fmt(fo.taxed)}</span></div>
-       <div style="${rt}"><span>運費</span><span>${fmt(fo.freight)}</span></div>
-       <div style="${rt} ${big}"><span>結帳總金額</span><span>${fmt(o.total)}</span></div>`
-    : o.hasTax
-    ? `<div style="${rt}"><span>共 ${totalQty} 件　未稅總額</span><span>${fmt(o.untaxed)}</span></div>
-       <div style="${rt} ${big}"><span>含稅總額</span><span>${fmt(o.total)}</span></div>`
+  const rt2 = rt + ' padding:1px 0;';
+  const bigLine = rt2 + ' ' + big + ' border-top:1px solid #000; margin-top:3px; padding-top:3px;';
+  const totals = ts
+    ? `<div style="${rt2}"><span>共 ${totalQty} 件　未稅總額</span><span>${fmt(ts.untaxed)}</span></div>
+       <div style="${rt2} border-bottom:1px solid #666; padding-bottom:3px; margin-bottom:2px;"><span>稅金 (5%)</span><span>${fmt(ts.tax)}</span></div>` +
+      (ts.hasFreight
+        ? `<div style="${rt2}"><span>含稅總額</span><span>${fmt(ts.taxed)}</span></div>
+           <div style="${rt2}"><span>運費</span><span>${fmt(ts.freight)}</span></div>
+           <div style="${bigLine}"><span>結帳總金額</span><span>${fmt(ts.total)}</span></div>`
+        : `<div style="${bigLine}"><span>含稅總額</span><span>${fmt(ts.total)}</span></div>`)
     : `<div style="${rt} ${big}"><span>共 ${totalQty} 件　總額</span><span>${fmt(o.total)}</span></div>`;
   const th = 'padding:5px 0 3px; border-bottom:1px solid #000; font-weight:700; white-space:nowrap;';
   return `
