@@ -279,7 +279,7 @@
     #tab-order .order-dock.docked .cart-totals .tline{font-size:14px;}
     #tab-order .order-dock.docked .cart-totals .tline b{display:inline-block; font-size:32px; margin-left:5px; font-variant-numeric:tabular-nums;}
     /* 有稅金：大字只放最後總額（件數＋明細在左下，金額下緣和明細文字下緣切齊） */
-    #tab-order .order-dock.docked .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab amt" "tg amt"; column-gap:14px; row-gap:0; align-content:center; align-items:end; justify-content:end; padding:6px 18px;}
+    #tab-order .order-dock.docked .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab lab" "tg amt"; column-gap:14px; row-gap:0; align-content:center; align-items:end; justify-content:end; padding:6px 18px;}
     #tab-order .order-dock.docked .cart-totals.tax-mode .tdt{color:var(--dk-amt-label);}
     #tab-order .order-dock.docked .cart-totals.tax-mode #totalAmtLabel{color:var(--dk-amt-label);}
     /* 數量預留 2.4 位數、金額預留「11,550」的寬度（右對齊）：沒商品、幾百元、破萬，色塊都一樣大 */
@@ -434,12 +434,12 @@ table.cart-table tr.ret-row .cart-name::before{content:'退貨 '; color:var(--re
   .cart-totals .tline b{color:var(--text); font-size:40px; font-weight:800; letter-spacing:-0.01em; margin-left:6px;}
   .cart-totals .tdt, .cart-totals .tdetail{display:none;}
   /* 有稅金：只大字顯示結帳(含稅)總額，件數、「明細」收在左下，點「明細」才往上展開 未稅／稅金／含稅／運費 */
-  .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab amt" "tg amt"; column-gap:14px; row-gap:0; align-items:end; justify-content:end; position:relative; flex-wrap:nowrap;}
+  .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab lab" "tg amt"; column-gap:14px; row-gap:0; align-items:end; justify-content:end; position:relative; flex-wrap:nowrap;}
   .cart-totals.tax-mode #qtyLine{display:none;}
   .cart-totals.tax-mode .tline-amt{display:contents;}
   .cart-totals.tax-mode #totalAmtLabel{grid-area:lab; align-self:end; font-size:14px; line-height:1.2; white-space:nowrap; color:var(--text);}
-  .cart-totals.tax-mode #totalAmt{grid-area:amt; align-self:end; margin:0 0 -.09em; line-height:1; text-align:right; min-width:4ch;}
-  .cart-totals.tax-mode .tdt{display:block; grid-area:tg; align-self:end; justify-self:start; background:none; border:0; padding:0; margin:0; font:inherit; font-size:13px; line-height:1.2; color:var(--text); cursor:pointer; white-space:nowrap;}
+  .cart-totals.tax-mode #totalAmt{grid-area:amt; align-self:baseline; margin:0; line-height:1; text-align:right; min-width:4ch;}
+  .cart-totals.tax-mode .tdt{display:block; grid-area:tg; align-self:baseline; justify-self:start; background:none; border:0; padding:0; margin:0; font:inherit; font-size:13px; line-height:1.2; color:var(--text); cursor:pointer; white-space:nowrap;}
   .cart-totals.tax-mode .tdt i{font-style:normal; font-size:11px;}
   .cart-totals.tax-mode .tdt:hover{text-decoration:underline;}
   .cart-totals.tax-mode.open .tdetail{display:block; position:absolute; right:0; bottom:calc(100% + 6px); min-width:100%; box-sizing:border-box; background:inherit; border-radius:14px; padding:8px 18px; box-shadow:0 4px 16px rgba(60,40,10,.2); z-index:40;}
@@ -2952,19 +2952,19 @@ function renderOrderHtml(o){
   const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const f = 'padding:8px 4px;';
   const g = 'padding:4px; font-weight:700; vertical-align:middle; line-height:1.4;';
-  const tr = (label, qty, amt, tdStyle, trStyle) => `
+  const tr = (label, qty, amt, tdStyle, trStyle, num) => `
       <tr style="${trStyle || ''}">
         <td colspan="3" style="${tdStyle} text-align:right;">${label}</td>
-        <td style="${tdStyle} text-align:center;">${qty}</td>
-        <td style="${tdStyle} text-align:right;">${amt}</td>
+        <td style="${tdStyle} text-align:center; ${num||''}">${qty}</td>
+        <td style="${tdStyle} text-align:right; ${num||''}">${amt}</td>
         <td></td>
       </tr>`;
   const tfoot = ts ? (
-      tr('未稅總額', totalQty, fmt(ts.untaxed), g, 'border-top:2px solid #000;') +
-      tr('稅金 (5%)', '', fmt(ts.tax), g + ' border-bottom:1px solid #999;') +
-      tr('含稅總額', '', fmt(ts.taxed), g) +
+      tr('未稅總額', totalQty, fmt(ts.untaxed), g, 'border-top:2px solid #000;', 'font-size:1.35em;') +
+      tr('稅金 (5%)', '', fmt(ts.tax), g + ' border-bottom:1px solid #999;', '', 'font-size:1.2em;') +
+      tr('含稅總額', '', fmt(ts.taxed), g, '', ts.hasFreight ? 'font-size:1.2em;' : 'font-size:1.5em;') +
       (ts.hasFreight
-        ? tr('運費', '', fmt(ts.freight), g) + tr('結帳總金額', '', fmt(ts.total), g + ' font-size:1.15em; border-top:3px double #000;')
+        ? tr('運費', '', fmt(ts.freight), g, '', 'font-size:1.2em;') + tr('結帳總金額', '', fmt(ts.total), g + ' font-size:1.15em; border-top:3px double #000;', '', 'font-size:1.55em;')
         : '')
     ) : `
       <tr style="border-top:2px solid #000; font-weight:700;">
