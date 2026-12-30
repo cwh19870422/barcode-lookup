@@ -270,31 +270,30 @@
     #tab-order .order-dock.docked .btn-save{background:var(--dk-pay-bg); color:var(--dk-pay-text);}
     #tab-order .order-dock.docked .btn-save:hover{background:var(--dk-pay-hover);}
     #tab-order .order-dock.docked .cart-totals{background:var(--dk-amt-bg);}
-    #tab-order .order-dock.docked .cart-totals .tline{color:var(--dk-amt-label);}
-    #tab-order .order-dock.docked .cart-totals .tline b{color:var(--dk-amt-num);}
+    #tab-order .order-dock.docked .cart-totals .tline, #tab-order .order-dock.docked .cart-totals .dline, #tab-order .order-dock.docked .cart-totals .tdt{color:var(--dk-amt-label);}
+    #tab-order .order-dock.docked .cart-totals .tline b, #tab-order .order-dock.docked .cart-totals .dline b{color:var(--dk-amt-num);}
     /* 結帳：獨立一個大色塊（在金額左邊） */
     #tab-order .order-dock.docked .btn-save{grid-column:2; grid-row:1 / 3; width:auto; height:auto; min-height:0; padding:0 0 0 .2em; font-size:22px; letter-spacing:.2em; border-radius:14px;}
     /* 金額：獨立一個色塊（在結帳右邊） */
     #tab-order .order-dock.docked .cart-totals{display:flex !important; grid-column:3; grid-row:1 / 3; margin:0; max-width:100%; padding:4px 18px; gap:0 18px; align-content:center; justify-content:space-between; align-items:baseline; line-height:1.1;}
     #tab-order .order-dock.docked .cart-totals .tline{font-size:14px;}
     #tab-order .order-dock.docked .cart-totals .tline b{display:inline-block; font-size:32px; margin-left:5px; font-variant-numeric:tabular-nums;}
+    /* 有稅金：大字只放最後總額（件數＋明細在左下，金額下緣和明細文字下緣切齊） */
+    #tab-order .order-dock.docked .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab amt" "tg amt"; column-gap:14px; row-gap:0; align-content:center; align-items:end; justify-content:end; padding:6px 18px;}
+    #tab-order .order-dock.docked .cart-totals.tax-mode .tdt{color:var(--dk-amt-label);}
+    #tab-order .order-dock.docked .cart-totals.tax-mode #totalAmtLabel{color:var(--dk-amt-label);}
     /* 數量預留 2.4 位數、金額預留「11,550」的寬度（右對齊）：沒商品、幾百元、破萬，色塊都一樣大 */
     #tab-order .order-dock.docked #totalQty{min-width:2.4ch; text-align:left;}
     #tab-order .order-dock.docked #totalAmt, #tab-order .order-dock.docked #untaxedAmt{min-width:5.6ch; text-align:right;}
     #tab-order .order-dock.docked .cart-totals .tline-amt{margin-left:auto;}
-    /* 含稅（三行資訊）：數量、未稅縮小成一行，含稅總額維持大字一行 */
-    #tab-order .order-dock.docked .cart-totals:has(#untaxedLine:not([style*="none"])){max-width:330px;}
-    #tab-order .order-dock.docked .cart-totals:has(#untaxedLine:not([style*="none"])) .tline:not(.tline-amt) b{font-size:24px;}
   }
   @media (min-width:760px) and (max-width:1000px){
     #tab-order .order-dock.docked{grid-template-columns:minmax(0,1fr) 100px auto;}
     #tab-order .order-dock.docked .btn-save{font-size:20px;}
     #tab-order .order-dock.docked .cart-totals{padding:4px 12px; gap:0 12px;}
     #tab-order .order-dock.docked .cart-totals .tline b{font-size:24px;}
-    #tab-order .order-dock.docked .cart-totals:has(#untaxedLine:not([style*="none"])){max-width:280px;}
-    #tab-order .order-dock.docked .cart-totals:has(#untaxedLine:not([style*="none"])) .tline:not(.tline-amt) b{font-size:20px;}
   }
-  .cart-section.hide-money ~ .order-bottom #untaxedLine, .cart-section.hide-money ~ .order-bottom #taxedLine, .cart-section.hide-money ~ .order-bottom #freightLine, .cart-section.hide-money ~ .order-bottom .tline-amt{display:none !important;}
+  .cart-section.hide-money ~ .order-bottom #totalDetail, .cart-section.hide-money ~ .order-bottom #tdToggle, .cart-section.hide-money ~ .order-bottom .tline-amt{display:none !important;}
   #tab-order .qk{margin-top:0; padding:8px 16px;}
   #tab-order .cart-section{margin-top:12px; padding:12px 16px;}
   #tab-order .cart-title-row{margin-bottom:8px; padding:6px 0; margin-top:-6px;}
@@ -433,6 +432,19 @@ table.cart-table tr.ret-row .cart-name::before{content:'退貨 '; color:var(--re
   .cart-totals{display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 34px; margin-left:auto; padding:10px 22px; border-radius:14px; background:var(--paper-alt); max-width:100%;}
   .cart-totals .tline{font-size:17px; color:var(--text); white-space:nowrap;}
   .cart-totals .tline b{color:var(--text); font-size:40px; font-weight:800; letter-spacing:-0.01em; margin-left:6px;}
+  .cart-totals .tdt, .cart-totals .tdetail{display:none;}
+  /* 有稅金：只大字顯示結帳(含稅)總額，件數、「明細」收在左下，點「明細」才往上展開 未稅／稅金／含稅／運費 */
+  .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab amt" "tg amt"; column-gap:14px; row-gap:0; align-items:end; justify-content:end; position:relative; flex-wrap:nowrap;}
+  .cart-totals.tax-mode #qtyLine{display:none;}
+  .cart-totals.tax-mode .tline-amt{display:contents;}
+  .cart-totals.tax-mode #totalAmtLabel{grid-area:lab; align-self:end; font-size:14px; line-height:1.2; white-space:nowrap; color:var(--text);}
+  .cart-totals.tax-mode #totalAmt{grid-area:amt; align-self:end; margin:0 0 -.09em; line-height:1; text-align:right; min-width:4ch;}
+  .cart-totals.tax-mode .tdt{display:block; grid-area:tg; align-self:end; justify-self:start; background:none; border:0; padding:0; margin:0; font:inherit; font-size:13px; line-height:1.2; color:var(--text); cursor:pointer; white-space:nowrap;}
+  .cart-totals.tax-mode .tdt i{font-style:normal; font-size:11px;}
+  .cart-totals.tax-mode .tdt:hover{text-decoration:underline;}
+  .cart-totals.tax-mode.open .tdetail{display:block; position:absolute; right:0; bottom:calc(100% + 6px); min-width:100%; box-sizing:border-box; background:inherit; border-radius:14px; padding:8px 18px; box-shadow:0 4px 16px rgba(60,40,10,.2); z-index:40;}
+  .cart-totals .dline{display:flex; justify-content:space-between; align-items:baseline; gap:24px; font-size:14px; line-height:1.5; white-space:nowrap; color:var(--text);}
+  .cart-totals .dline b{font-size:17px; font-weight:700; margin:0; color:var(--text); letter-spacing:0; font-variant-numeric:tabular-nums;}
   @media (max-width:640px){
     .cart-foot .quick-fee-row{width:100%;}
     .cart-totals{gap:4px 20px; padding:8px 16px;}
@@ -640,7 +652,7 @@ table.cart-table tr.ret-row .cart-name::before{content:'退貨 '; color:var(--re
   .cart-section.hide-money .cart-table th:nth-child(7), .cart-section.hide-money .cart-table td.cart-last,
   .cart-section.hide-money .cart-table th:nth-child(8), .cart-section.hide-money .cart-table td.c-hist,
   .cart-section.hide-money .cart-table tr.fee-row,
-  .cart-section.hide-money .m-last, .cart-section.hide-money #untaxedLine, .cart-section.hide-money #taxedLine, .cart-section.hide-money #freightLine, .cart-section.hide-money .tline-amt{display:none !important;}
+  .cart-section.hide-money .m-last, .cart-section.hide-money #totalDetail, .cart-section.hide-money #tdToggle, .cart-section.hide-money .tline-amt{display:none !important;}
   .cart-section.hide-money td.c-qty::before{content:none !important;}
   .btn-clear{background:var(--card); color:var(--red); box-shadow:inset 0 0 0 1.5px var(--red);}
   .btn-print{background:var(--card); color:var(--text); box-shadow:inset 0 0 0 1.5px var(--blue);}
@@ -878,10 +890,14 @@ body.cust-view .prices{grid-template-columns:minmax(0,1fr) !important; max-width
           <button type="button" class="quick-fee-btn disc-btn" id="discBtn"><span class="fl-full">折數</span><span class="fl-short">折數</span></button>
         </div>
         <div class="cart-totals" id="cartTotals" style="display:none;">
-          <div class="tline">總數量 <b id="totalQty">0</b></div>
-          <div class="tline" id="untaxedLine" style="display:none;">未稅總額 <b id="untaxedAmt">0</b></div>
-          <div class="tline" id="taxedLine" style="display:none;">含稅總額 <b id="taxedAmt">0</b></div>
-          <div class="tline" id="freightLine" style="display:none;">運費 <b id="freightAmt">0</b></div>
+          <div class="tline" id="qtyLine">總數量 <b id="totalQty">0</b></div>
+          <div class="tdetail" id="totalDetail" style="display:none;">
+            <div class="dline" id="untaxedLine"><span>未稅總額</span><b id="untaxedAmt">0</b></div>
+            <div class="dline" id="taxLine"><span>稅金 (5%)</span><b id="taxAmt">0</b></div>
+            <div class="dline" id="taxedLine"><span>含稅總額</span><b id="taxedAmt">0</b></div>
+            <div class="dline" id="freightLine"><span>運費</span><b id="freightAmt">0</b></div>
+          </div>
+          <button type="button" class="tdt" id="tdToggle"><span id="tdQty">0</span> 件　明細 <i id="tdArrow">▾</i></button>
           <div class="tline tline-amt"><span id="totalAmtLabel">總金額</span> <b id="totalAmt">0</b></div>
         </div>
       </div>
@@ -2310,24 +2326,32 @@ function renderCart(){
   updateCartTotals();
 }
 
+let totalsOpen = false;   // 有稅金時，「明細」是否展開
+document.getElementById('tdToggle').addEventListener('click', ()=>{ totalsOpen = !totalsOpen; updateCartTotals(); });
 function updateCartTotals(){
   const totalQty = realItems(cart).reduce((s,it)=>s+Math.max(0,fmtNum(it.qty)),0);
   const totalAmt = cart.reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
-  // 有按稅金時：分成「未稅總額」與「含稅總額」；沒有稅金行就維持原本的「總金額」
-  const taxAmt = cart.filter(it => it.special === '稅金').reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
+  const sumOf = k => cart.filter(it => it.special === k).reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
+  const taxAmt = sumOf('稅金'), frAmt = sumOf('運費');
   const hasTax = cart.some(it => it.special === '稅金');
-  document.getElementById('totalQty').textContent = fmt(totalQty);
-  document.getElementById('untaxedLine').style.display = hasTax ? '' : 'none';
   // 有稅金又有運費：運費外加——稅金只算商品，運費最後才加，最下面是「結帳總金額」
-  const frAmt = cart.filter(it => it.special === '運費').reduce((s,it)=>s+fmtNum(it.unitPrice)*fmtNum(it.qty),0);
   const outside = hasTax && cart.some(it => it.special === '運費');
-  document.getElementById('untaxedAmt').textContent = fmt(totalAmt - taxAmt - (outside ? frAmt : 0));
-  document.getElementById('taxedLine').style.display = outside ? '' : 'none';
-  document.getElementById('freightLine').style.display = outside ? '' : 'none';
-  document.getElementById('taxedAmt').textContent = fmt(totalAmt - frAmt);
-  document.getElementById('freightAmt').textContent = fmt(frAmt);
-  document.getElementById('totalAmtLabel').textContent = outside ? '結帳總金額' : (hasTax ? '含稅總額' : '總金額');
-  document.getElementById('totalAmt').textContent = fmt(totalAmt);
+  const taxMode = hasTax && !hideMoney;   // 有稅金：大字只放最後總額，其餘收進「明細」
+  const $ = id => document.getElementById(id);
+  cartTotalsEl.classList.toggle('tax-mode', taxMode);
+  cartTotalsEl.classList.toggle('open', taxMode && totalsOpen);
+  $('totalDetail').style.display = '';
+  $('totalQty').textContent = fmt(totalQty);
+  $('tdQty').textContent = fmt(totalQty);
+  $('tdArrow').textContent = totalsOpen ? '▴' : '▾';
+  $('untaxedAmt').textContent = fmt(totalAmt - taxAmt - (outside ? frAmt : 0));
+  $('taxAmt').textContent = fmt(taxAmt);
+  $('taxedLine').style.display = outside ? '' : 'none';
+  $('freightLine').style.display = outside ? '' : 'none';
+  $('taxedAmt').textContent = fmt(totalAmt - frAmt);
+  $('freightAmt').textContent = fmt(frAmt);
+  $('totalAmtLabel').textContent = outside ? '結帳總金額' : (hasTax ? '含稅總額' : '總金額');
+  $('totalAmt').textContent = fmt(totalAmt);
 }
 
 cartBody.addEventListener('input', (e)=>{
@@ -2927,7 +2951,7 @@ function renderOrderHtml(o){
     </tr>`).join('');
   const totalQty = (o.lines || []).filter(l => l.type !== 'fee').reduce((s,l)=>s+Math.max(0,fmtNum(l.qty)),0);
   const f = 'padding:8px 4px;';
-  const g = 'padding:2px 4px; font-weight:700;';
+  const g = 'padding:4px; font-weight:700; vertical-align:middle; line-height:1.4;';
   const tr = (label, qty, amt, tdStyle, trStyle) => `
       <tr style="${trStyle || ''}">
         <td colspan="3" style="${tdStyle} text-align:right;">${label}</td>
@@ -2936,11 +2960,11 @@ function renderOrderHtml(o){
         <td></td>
       </tr>`;
   const tfoot = ts ? (
-      tr('未稅總額', totalQty, fmt(ts.untaxed), g + ' padding-top:6px;', 'border-top:2px solid #000;') +
-      tr('稅金 (5%)', '', fmt(ts.tax), g + ' padding-bottom:4px; border-bottom:1px solid #999;') +
+      tr('未稅總額', totalQty, fmt(ts.untaxed), g, 'border-top:2px solid #000;') +
+      tr('稅金 (5%)', '', fmt(ts.tax), g + ' border-bottom:1px solid #999;') +
       tr('含稅總額', '', fmt(ts.taxed), g) +
       (ts.hasFreight
-        ? tr('運費', '', fmt(ts.freight), g) + tr('結帳總金額', '', fmt(ts.total), g + ' padding-top:5px; font-size:1.15em; border-top:3px double #000;')
+        ? tr('運費', '', fmt(ts.freight), g) + tr('結帳總金額', '', fmt(ts.total), g + ' font-size:1.15em; border-top:3px double #000;')
         : '')
     ) : `
       <tr style="border-top:2px solid #000; font-weight:700;">
