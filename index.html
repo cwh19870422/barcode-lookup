@@ -279,9 +279,10 @@
     #tab-order .order-dock.docked .cart-totals .tline{font-size:14px;}
     #tab-order .order-dock.docked .cart-totals .tline b{display:inline-block; font-size:32px; margin-left:5px; font-variant-numeric:tabular-nums;}
     /* 有稅金：大字只放最後總額（件數＋明細在左下，金額下緣和明細文字下緣切齊） */
-    #tab-order .order-dock.docked .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab lab" "tg amt"; column-gap:14px; row-gap:0; align-content:center; align-items:end; justify-content:end; padding:6px 18px;}
-    #tab-order .order-dock.docked .cart-totals.tax-mode .tdt{color:var(--dk-amt-label);}
-    #tab-order .order-dock.docked .cart-totals.tax-mode #totalAmtLabel{color:var(--dk-amt-label);}
+    #tab-order .order-dock.docked .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto 1fr; grid-template-areas:"ql lab" "qn amt" "tg tg"; column-gap:26px; row-gap:1px; align-content:center; align-items:baseline; justify-content:stretch; padding:0; gap:1px 26px;}
+    #tab-order .order-dock.docked .cart-totals.tax-mode .tdt, #tab-order .order-dock.docked .cart-totals.tax-mode #totalAmtLabel, #tab-order .order-dock.docked .cart-totals.tax-mode #qtyLabel{color:var(--dk-amt-label);}
+    #tab-order .order-dock.docked .cart-totals.tax-mode #totalAmt{font-size:36px; margin:0 18px 0 0;}
+    #tab-order .order-dock.docked .cart-totals.tax-mode #totalQty{font-size:30px; margin:0 0 0 18px;}
     /* 數量預留 2.4 位數、金額預留「11,550」的寬度（右對齊）：沒商品、幾百元、破萬，色塊都一樣大 */
     #tab-order .order-dock.docked #totalQty{min-width:2.4ch; text-align:left;}
     #tab-order .order-dock.docked #totalAmt, #tab-order .order-dock.docked #untaxedAmt{min-width:5.6ch; text-align:right;}
@@ -434,14 +435,16 @@ table.cart-table tr.ret-row .cart-name::before{content:'退貨 '; color:var(--re
   .cart-totals .tline b{color:var(--text); font-size:40px; font-weight:800; letter-spacing:-0.01em; margin-left:6px;}
   .cart-totals .tdt, .cart-totals .tdetail{display:none;}
   /* 有稅金：只大字顯示結帳(含稅)總額，件數、「明細」收在左下，點「明細」才往上展開 未稅／稅金／含稅／運費 */
-  .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto auto; grid-template-areas:"lab lab" "tg amt"; column-gap:14px; row-gap:0; align-items:end; justify-content:end; position:relative; flex-wrap:nowrap;}
-  .cart-totals.tax-mode #qtyLine{display:none;}
-  .cart-totals.tax-mode .tline-amt{display:contents;}
-  .cart-totals.tax-mode #totalAmtLabel{grid-area:lab; align-self:end; font-size:14px; line-height:1.2; white-space:nowrap; color:var(--text);}
-  .cart-totals.tax-mode #totalAmt{grid-area:amt; align-self:baseline; margin:0; line-height:1; text-align:right; min-width:4ch;}
-  .cart-totals.tax-mode .tdt{display:block; grid-area:tg; align-self:baseline; justify-self:start; background:none; border:0; padding:0; margin:0; font:inherit; font-size:13px; line-height:1.2; color:var(--text); cursor:pointer; white-space:nowrap;}
+  .cart-totals.tax-mode:not([style*="none"]){display:grid !important; grid-template-columns:auto 1fr; grid-template-areas:"ql lab" "qn amt" "tg tg"; gap:1px 26px; align-items:baseline; justify-content:stretch; padding:0; position:relative; flex-wrap:nowrap;}
+  .cart-totals.tax-mode #qtyLine, .cart-totals.tax-mode .tline-amt{display:contents;}
+  .cart-totals.tax-mode #qtyLabel, .cart-totals.tax-mode #totalAmtLabel{font-size:13px; line-height:1.2; white-space:nowrap; color:var(--text); margin-top:8px;}
+  .cart-totals.tax-mode #qtyLabel{grid-area:ql; margin-left:18px;}
+  .cart-totals.tax-mode #totalAmtLabel{grid-area:lab; justify-self:end; margin-right:18px;}
+  .cart-totals.tax-mode #totalQty{grid-area:qn; margin:0 0 0 18px; font-size:30px; line-height:1;}
+  .cart-totals.tax-mode #totalAmt{grid-area:amt; justify-self:end; margin:0 18px 0 0; font-size:36px; line-height:1; text-align:right; min-width:4ch;}
+  .cart-totals.tax-mode .tdt{display:block; grid-area:tg; align-self:stretch; width:100%; margin:5px 0 0; padding:3px 0; border:0; border-radius:0 0 14px 14px; background:rgba(91,75,53,.14); font:inherit; font-size:12px; line-height:1.2; text-align:center; color:var(--text); cursor:pointer;}
   .cart-totals.tax-mode .tdt i{font-style:normal; font-size:11px;}
-  .cart-totals.tax-mode .tdt:hover{text-decoration:underline;}
+  .cart-totals.tax-mode .tdt:hover{background:rgba(91,75,53,.24);}
   .cart-totals.tax-mode.open .tdetail{display:block; position:absolute; right:0; bottom:calc(100% + 6px); min-width:100%; box-sizing:border-box; background:inherit; border-radius:14px; padding:8px 18px; box-shadow:0 4px 16px rgba(60,40,10,.2); z-index:40;}
   .cart-totals .dline{display:flex; justify-content:space-between; align-items:baseline; gap:24px; font-size:14px; line-height:1.5; white-space:nowrap; color:var(--text);}
   .cart-totals .dline b{font-size:17px; font-weight:700; margin:0; color:var(--text); letter-spacing:0; font-variant-numeric:tabular-nums;}
@@ -890,14 +893,14 @@ body.cust-view .prices{grid-template-columns:minmax(0,1fr) !important; max-width
           <button type="button" class="quick-fee-btn disc-btn" id="discBtn"><span class="fl-full">折數</span><span class="fl-short">折數</span></button>
         </div>
         <div class="cart-totals" id="cartTotals" style="display:none;">
-          <div class="tline" id="qtyLine">總數量 <b id="totalQty">0</b></div>
+          <div class="tline" id="qtyLine"><span id="qtyLabel">總數量</span> <b id="totalQty">0</b></div>
           <div class="tdetail" id="totalDetail" style="display:none;">
             <div class="dline" id="untaxedLine"><span>未稅總額</span><b id="untaxedAmt">0</b></div>
             <div class="dline" id="taxLine"><span>稅金 (5%)</span><b id="taxAmt">0</b></div>
             <div class="dline" id="taxedLine"><span>含稅總額</span><b id="taxedAmt">0</b></div>
             <div class="dline" id="freightLine"><span>運費</span><b id="freightAmt">0</b></div>
           </div>
-          <button type="button" class="tdt" id="tdToggle"><span id="tdQty">0</span> 件　明細 <i id="tdArrow">▾</i></button>
+          <button type="button" class="tdt" id="tdToggle">明細 <i id="tdArrow">▾</i></button>
           <div class="tline tline-amt"><span id="totalAmtLabel">總金額</span> <b id="totalAmt">0</b></div>
         </div>
       </div>
@@ -2342,7 +2345,7 @@ function updateCartTotals(){
   cartTotalsEl.classList.toggle('open', taxMode && totalsOpen);
   $('totalDetail').style.display = '';
   $('totalQty').textContent = fmt(totalQty);
-  $('tdQty').textContent = fmt(totalQty);
+  $('qtyLabel').textContent = taxMode ? '總件數' : '總數量';
   $('tdArrow').textContent = totalsOpen ? '▴' : '▾';
   $('untaxedAmt').textContent = fmt(totalAmt - taxAmt - (outside ? frAmt : 0));
   $('taxAmt').textContent = fmt(taxAmt);
