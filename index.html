@@ -275,7 +275,7 @@
     /* 結帳：獨立一個大色塊（在金額左邊） */
     #tab-order .order-dock.docked .btn-save{grid-column:2; grid-row:1 / 3; width:auto; height:auto; min-height:0; padding:0 0 0 .2em; font-size:22px; letter-spacing:.2em; border-radius:14px;}
     /* 金額：獨立一個色塊（在結帳右邊） */
-    #tab-order .order-dock.docked .cart-totals{display:flex !important; grid-column:3; grid-row:1 / 3; margin:0; max-width:100%; padding:4px 18px; gap:0 18px; align-content:center; justify-content:space-between; align-items:baseline; line-height:1.1;}
+    #tab-order .order-dock.docked .cart-totals{display:flex !important; grid-column:3; grid-row:1 / 3; margin:0; max-width:100%; box-sizing:border-box; width:340px; padding:4px 18px; gap:0 18px; align-content:center; justify-content:space-between; align-items:baseline; line-height:1.1;}
     #tab-order .order-dock.docked .cart-totals .tline{font-size:14px;}
     #tab-order .order-dock.docked .cart-totals .tline b{display:inline-block; font-size:32px; margin-left:5px; font-variant-numeric:tabular-nums;}
     /* 有稅金：大字只放最後總額（件數＋明細在左下，金額下緣和明細文字下緣切齊） */
@@ -291,7 +291,7 @@
   @media (min-width:760px) and (max-width:1000px){
     #tab-order .order-dock.docked{grid-template-columns:minmax(0,1fr) 100px auto;}
     #tab-order .order-dock.docked .btn-save{font-size:20px;}
-    #tab-order .order-dock.docked .cart-totals{padding:4px 12px; gap:0 12px;}
+    #tab-order .order-dock.docked .cart-totals{padding:4px 12px; gap:0 12px; width:280px;}
     #tab-order .order-dock.docked .cart-totals .tline b{font-size:24px;}
   }
   .cart-section.hide-money ~ .order-bottom #totalDetail, .cart-section.hide-money ~ .order-bottom #tdToggle, .cart-section.hide-money ~ .order-bottom .tline-amt{display:none !important;}
